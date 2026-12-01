@@ -9,6 +9,39 @@ function $(selector) {
 }
 let board = null;
 let confirmed = null; // the last envelope the server confirmed
+let busy = false;
+/** True once the confirmed game has ended (won or lost): no more moves are possible. */
+function finished() {
+    return confirmed !== null && confirmed.state.status !== 'playing';
+}
+/** Completion message for a finished game, derived from the confirmed state only. */
+export function completionText(state, b) {
+    const used = b.initialMoves - state.movesRemaining;
+    if (state.status === 'won') {
+        const shortest = used === b.optimalMoves ? ' (shortest!)' : '';
+        return `Solved in ${used} moves${shortest}: score ${state.score}. Start a New game to play again.`;
+    }
+    const onGoal = (state.pegs[b.goalPeg] ?? []).length;
+    return `Out of moves: ${onGoal} of ${b.discs} discs on ${b.goalPeg}. Start a New game to try again.`;
+}
+function renderResult(state) {
+    const box = $('#result');
+    if (!state || !board || state.status === 'playing') {
+        box.hidden = true;
+        box.textContent = '';
+        box.className = 'result';
+        return;
+    }
+    box.hidden = false;
+    box.className = `result ${state.status}`;
+    box.textContent = completionText(state, board);
+}
+/** Buttons are disabled while a request is in flight; move buttons also once the game has ended. */
+function updateControls() {
+    for (const button of document.querySelectorAll('button')) {
+        button.disabled = busy || (button.dataset.move !== undefined && finished());
+    }
+}
 /** Compact, test-friendly text for the pegs: "A[3,2,1] B[] C[]". */
 export function pegsText(state, names) {
     return names.map((peg) => `${peg}[${(state.pegs[peg] ?? []).join(',')}]`).join(' ');
@@ -48,13 +81,15 @@ function render() {
     show('movesRemaining', s ? String(s.movesRemaining) : '-');
     show('score', s ? String(s.score) : '-');
     show('status', s ? s.status : '-');
+    renderResult(s);
+    updateControls();
     if (confirmed)
         $('#session-id').value = confirmed.sessionId;
 }
-function setBusy(busy) {
-    $('#busy').hidden = !busy;
-    for (const button of document.querySelectorAll('button'))
-        button.disabled = busy;
+function setBusy(value) {
+    busy = value;
+    $('#busy').hidden = !value;
+    updateControls();
 }
 function showError(error) {
     const box = $('#error');

@@ -19,6 +19,43 @@ function $<T extends HTMLElement = HTMLElement>(selector: string): T {
 
 let board: Board | null = null;
 let confirmed: Session | null = null; // the last envelope the server confirmed
+let busy = false;
+
+/** True once the confirmed game has ended (won or lost): no more moves are possible. */
+function finished(): boolean {
+  return confirmed !== null && confirmed.state.status !== 'playing';
+}
+
+/** Completion message for a finished game, derived from the confirmed state only. */
+export function completionText(state: GameState, b: Board): string {
+  const used = b.initialMoves - state.movesRemaining;
+  if (state.status === 'won') {
+    const shortest = used === b.optimalMoves ? ' (shortest!)' : '';
+    return `Solved in ${used} moves${shortest}: score ${state.score}. Start a New game to play again.`;
+  }
+  const onGoal = (state.pegs[b.goalPeg] ?? []).length;
+  return `Out of moves: ${onGoal} of ${b.discs} discs on ${b.goalPeg}. Start a New game to try again.`;
+}
+
+function renderResult(state: GameState | undefined): void {
+  const box = $('#result');
+  if (!state || !board || state.status === 'playing') {
+    box.hidden = true;
+    box.textContent = '';
+    box.className = 'result';
+    return;
+  }
+  box.hidden = false;
+  box.className = `result ${state.status}`;
+  box.textContent = completionText(state, board);
+}
+
+/** Buttons are disabled while a request is in flight; move buttons also once the game has ended. */
+function updateControls(): void {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('button')) {
+    button.disabled = busy || (button.dataset.move !== undefined && finished());
+  }
+}
 
 /** Compact, test-friendly text for the pegs: "A[3,2,1] B[] C[]". */
 export function pegsText(state: GameState, names: string[]): string {
@@ -60,12 +97,15 @@ function render(): void {
   show('movesRemaining', s ? String(s.movesRemaining) : '-');
   show('score', s ? String(s.score) : '-');
   show('status', s ? s.status : '-');
+  renderResult(s);
+  updateControls();
   if (confirmed) $<HTMLInputElement>('#session-id').value = confirmed.sessionId;
 }
 
-function setBusy(busy: boolean): void {
-  $('#busy').hidden = !busy;
-  for (const button of document.querySelectorAll('button')) button.disabled = busy;
+function setBusy(value: boolean): void {
+  busy = value;
+  $('#busy').hidden = !value;
+  updateControls();
 }
 
 function showError(error: ShownError | null): void {

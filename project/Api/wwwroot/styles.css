@@ -16,6 +16,9 @@ button { padding: .45rem .8rem; border: 1px solid #007f00; background: #fff; bor
 button:disabled { opacity: .5; cursor: progress; }
 .state { display: grid; grid-template-columns: auto auto; gap: .2rem 1rem; }
 .state dt { font-weight: 600; }
+.result { font-weight: 700; padding: .5rem; border-radius: 4px; margin-top: 0; }
+.result.won { color: #0b5d0b; background: #e5f5e0; }
+.result.lost { color: #7a4b00; background: #fff4dc; }
 .error { color: #9b1c1c; background: #fdecec; padding: .5rem; border-radius: 4px; }
 .hint { background: #eef6ff; padding: .5rem; border-radius: 4px; }
 .busy { color: #555; }
