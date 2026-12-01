@@ -123,14 +123,32 @@ function asShown(error: unknown): ShownError {
   return { message: String(error) };
 }
 
+/**
+ * Plain-language reason for a move the server rejected with ILLEGAL_ACTION. The server decides; this
+ * only explains its decision, using the state the server had confirmed just before the move.
+ */
+export function explainRejection(state: GameState, from: string, to: string): string {
+  if (from === to) return 'Pick two different pegs.';
+  const source = state.pegs[from] ?? [];
+  const disc = source[source.length - 1];
+  if (disc === undefined) return `Peg ${from} is empty: there is no disc to move.`;
+  const target = state.pegs[to] ?? [];
+  const under = target[target.length - 1];
+  if (under !== undefined && under < disc) {
+    return `Disc ${disc} can't go on disc ${under}: a larger disc never goes on a smaller one.`;
+  }
+  return 'That move is not allowed here.';
+}
+
 /** Runs one request; confirmed state is assigned only after the awaited request succeeds. */
-async function perform(work: () => Promise<Session>): Promise<void> {
+async function perform(work: () => Promise<Session>, describe?: (error: ShownError) => ShownError): Promise<void> {
   setBusy(true);
   showError(null);
   try {
     confirmed = await work();
   } catch (error) {
-    showError(asShown(error)); // recoverable: the previous confirmed state stays on screen
+    const shown = asShown(error);
+    showError(describe ? describe(shown) : shown); // recoverable: the previous confirmed state stays on screen
   } finally {
     setBusy(false);
     render();
@@ -149,7 +167,11 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-move]')
     const fail = failBox.checked;
     failBox.checked = false; // the failure hook applies to one request only
     const sessionId = confirmed.sessionId;
-    void perform(() => sendMove(sessionId, from, to, fail));
+    const before = confirmed.state;
+    void perform(() => sendMove(sessionId, from, to, fail), (error) =>
+      error.code === 'ILLEGAL_ACTION'
+        ? { ...error, message: `${explainRejection(before, from, to)} Nothing moved.` }
+        : error);
   });
 }
 

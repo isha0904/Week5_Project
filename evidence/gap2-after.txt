@@ -1,0 +1,47 @@
+$ python tools/hanoi.py browser-test --workspace <new> browser-tests/illegal-move.mjs browser-tests/completed-game.mjs browser-tests/hanoi-rehearse.mjs   (after gap 2)
+$ node browser-tests\illegal-move.mjs http://127.0.0.1:53706
+  ok   browser: precondition: A->C gives A[3,2] B[] C[1]
+  ok   browser: keeps the code and request ID ("ILLEGAL_ACTION: Disc 2 can't go on disc 1: a larger disc never goes on a smaller one. Nothing moved. (request req-d1214caa0635)")
+  ok   browser: error explains which disc (larger on smaller)
+  ok   browser: display unchanged after the larger-on-smaller move
+  ok   browser: independent GET unchanged after the larger-on-smaller move
+  ok   browser: keeps the code and request ID ("ILLEGAL_ACTION: Peg B is empty: there is no disc to move. Nothing moved. (request req-ced250cb6b82)")
+  ok   browser: error explains the empty peg
+  ok   browser: display unchanged after the empty-peg move
+  ok   browser: independent GET unchanged after the empty-peg move
+  ok   browser: a legal move clears the error
+PASS illegal-move test
+exit 0
+$ node browser-tests\completed-game.mjs http://127.0.0.1:53706
+  ok   browser: move buttons enabled while playing
+  ok   browser: no completion message while playing
+  ok   browser: precondition: the 7-move line wins with score 15
+  ok   browser: completion banner visible ("Solved in 7 moves (shortest!): score 15. Start a New game to play again.")
+  ok   browser: move buttons disabled after win
+  ok   browser: move sent to the API after the win is 409 GAME_COMPLETE (409 GAME_COMPLETE req-80718c9f0929)
+  ok   browser: independent GET unchanged after the completed-game move
+  ok   browser: completion banner still shown after Load session
+  ok   browser: move buttons still disabled after Load session
+  ok   browser: New game enables the move buttons again
+  ok   browser: New game clears the completion message
+  ok   browser: precondition: ten moves without solving lose
+  ok   browser: lost banner visible ("Out of moves: 0 of 3 discs on C. Start a New game to try again.")
+  ok   browser: move buttons disabled after a loss
+PASS completed-game test
+exit 0
+$ node browser-tests\hanoi-rehearse.mjs http://127.0.0.1:53706
+  ok   browser: New game shows A[3,2,1] B[] C[]
+  ok   browser: A->C renders A[3,2] B[] C[1], nine moves, score 0
+  ok   browser: A->C again shows ILLEGAL_ACTION with a request ID (ILLEGAL_ACTION: Disc 2 can't go on disc 1: a larger disc never goes on a smaller one. Nothing moved. (request req-b19c0312e987))
+  ok   browser: display unchanged after the rejected A->C
+  ok   browser: independent GET unchanged after the rejected A->C
+  ok   browser: hint source model (Hint (model): A -> B - Simulated model: move disc 2 from A to B; shortest route, 6 moves to solve.)
+  ok   browser: hint suggests A -> B from the stored layout
+  ok   browser: hint did not move a disc
+  ok   browser: 7-move line: won with score 15, all discs on C
+  ok   browser: subsequent GET agrees: won, score 15
+  ok   browser: Load session shows the same confirmed state
+PASS browser checks (self-authored Hanoi rehearse)
+exit 0
+PASS browser tests {'browser-tests/illegal-move.mjs': 0, 'browser-tests/completed-game.mjs': 0, 'browser-tests/hanoi-rehearse.mjs': 0} (workspace C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r3\gap2-after)
+exit 0
