@@ -1,0 +1,85 @@
+source: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\project
+build: dotnet build C:\Users\5858vb\AppData\Local\Temp\w5b-ld386qmu\src\Academy.slnx -c Release (log: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r2\hanoi-rehearse-timeout\build.log)
+migrate: Applied migrations: 20261010222958_InitialSessions / Database: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r2\hanoi-rehearse-timeout\data\game.db
+hint server: simulated model mode 'timeout' on port 61828
+api: http://127.0.0.1:61827 (database C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r2\hanoi-rehearse-timeout\data\game.db)
+tests: dotnet Tests/bin/Release/net10.0/Tests.dll
+Testing http://127.0.0.1:61827
+  ok   create returns 201
+  ok   created state equals F01
+  ok   legal A->C returns 200
+  ok   A->C state equals F02
+  ok   A->C puts disc 1 on C
+  ok   A->C leaves nine moves
+  ok   GET /api/sessions/3ade72c3e1174485b8999897c24a45f3 returns 200
+  ok   subsequent GET equals the confirmed envelope
+  ok   disc 2 onto disc 1 returns 409
+  ok   disc 2 onto disc 1: code ILLEGAL_ACTION
+  ok   disc 2 onto disc 1: non-empty requestId
+  ok   GET /api/sessions/3ade72c3e1174485b8999897c24a45f3 returns 200
+  ok   GET after the larger-on-smaller move equals the confirmed envelope
+  ok   move from empty peg B returns 409
+  ok   move from empty peg B: code ILLEGAL_ACTION
+  ok   move from empty peg B: non-empty requestId
+  ok   GET /api/sessions/3ade72c3e1174485b8999897c24a45f3 returns 200
+  ok   GET after the empty-peg move equals the confirmed envelope
+  ok   malformed JSON returns 400
+  ok   malformed JSON: code INVALID_REQUEST
+  ok   malformed JSON: non-empty requestId
+  ok   GET /api/sessions/3ade72c3e1174485b8999897c24a45f3 returns 200
+  ok   GET after malformed JSON equals the confirmed envelope
+  ok   unknown peg 'D' returns 400
+  ok   unknown peg: code INVALID_REQUEST
+  ok   unknown peg: non-empty requestId
+  ok   GET /api/sessions/3ade72c3e1174485b8999897c24a45f3 returns 200
+  ok   GET after the unknown peg is unchanged
+  ok   treasure-hunt direction body returns 400
+  ok   treasure-hunt direction body: code INVALID_REQUEST
+  ok   treasure-hunt direction body: non-empty requestId
+  ok   GET /api/sessions/3ade72c3e1174485b8999897c24a45f3 returns 200
+  ok   GET after the direction body is unchanged
+  ok   after-write failure returns 500
+  ok   after-write failure: code SAVE_FAILED
+  ok   after-write failure: non-empty requestId
+  ok   GET /api/sessions/3ade72c3e1174485b8999897c24a45f3 returns 200
+  ok   GET after SAVE_FAILED keeps every confirmed field
+  ok   A->B returns 200
+  ok   C->B returns 200
+  ok   A->C returns 200
+  ok   B->A returns 200
+  ok   B->C returns 200
+  ok   A->C returns 200
+  ok   GET /api/sessions/3ade72c3e1174485b8999897c24a45f3 returns 200
+  ok   7-move line: status won
+  ok   7-move line: score 15 (optimal bonus)
+  ok   7-move line: all discs on C
+  ok   move after the win returns 409
+  ok   move after the win: code GAME_COMPLETE
+  ok   move after the win: non-empty requestId
+  ok   GET /api/sessions/3ade72c3e1174485b8999897c24a45f3 returns 200
+  ok   GET after the completed-game move is unchanged
+PASS HTTP integration tests (session 3ade72c3e1174485b8999897c24a45f3)
+tests exit 0
+  ok   hint: hint returns 200
+  ok   hint: source is fallback (mode timeout)
+  ok   hint: move is permitted from stored A[3,2] C[1]: A->B (forged start would give A->C)
+  ok   hint: requestId present
+  ok   hint: W3.07 envelope: hint.action is a move, explanation 1-160 units
+  ok   hint: hint did not change stored state (GET equals A->C envelope)
+  ok   browser: New game shows A[3,2,1] B[] C[]
+  ok   browser: A->C renders A[3,2] B[] C[1], nine moves, score 0
+  ok   browser: A->C again shows ILLEGAL_ACTION with a request ID (ILLEGAL_ACTION: Move rejected; confirmed state is unchanged. (request req-f8713f796a5a))
+  ok   browser: display unchanged after the rejected A->C
+  ok   browser: independent GET unchanged after the rejected A->C
+  ok   browser: hint source fallback (Hint (fallback): A -> B - Fallback (simulated model timed out): A->B is the first permitted move in A-B, A-C, B-A, B-C, C-A, C-B order.)
+  ok   browser: hint suggests A -> B from the stored layout
+  ok   browser: hint did not move a disc
+  ok   browser: 7-move line: won with score 15, all discs on C
+  ok   browser: subsequent GET agrees: won, score 15
+  ok   browser: Load session shows the same confirmed state
+PASS browser checks (self-authored Hanoi rehearse)
+api: http://127.0.0.1:61827 (database C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r2\hanoi-rehearse-timeout\data\game.db)
+  ok   restart: GET 678ab8637050431282074cdcf86bba5c equals the last confirmed state
+PASS Hanoi rehearsal, hint mode timeout; summary C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r2\hanoi-rehearse-timeout/rehearsal.json
+(SELF-AUTHORED Hanoi check (replaces a supplied treasure-hunt check; not a supplied gate))
+exit 0

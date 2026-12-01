@@ -1,0 +1,73 @@
+source: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\project
+build: dotnet build C:\Users\5858vb\AppData\Local\Temp\w5b-w36lubrp\src\Academy.slnx -c Release (log: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r1\supplied-rehearse\build.log)
+migrate: Applied migrations: 20261010222958_InitialSessions / Database: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r1\supplied-rehearse\data\game.db
+hint server: simulated model mode 'success' on port 57631
+api: http://127.0.0.1:57630 (database C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r1\supplied-rehearse\data\game.db)
+tests: dotnet Tests/bin/Release/net10.0/Tests.dll
+Testing http://127.0.0.1:57630
+  ok   create returns 201
+  ok   created state equals F01
+  ok   legal A->C returns 200
+  ok   A->C state equals F02
+  ok   A->C puts disc 1 on C
+  ok   A->C leaves nine moves
+  ok   GET /api/sessions/236324f374484a59b44d2db3788eee8c returns 200
+  ok   subsequent GET equals the confirmed envelope
+  ok   disc 2 onto disc 1 returns 409
+  ok   disc 2 onto disc 1: code ILLEGAL_ACTION
+  ok   disc 2 onto disc 1: non-empty requestId
+  ok   GET /api/sessions/236324f374484a59b44d2db3788eee8c returns 200
+  ok   GET after the larger-on-smaller move equals the confirmed envelope
+  ok   move from empty peg B returns 409
+  ok   move from empty peg B: code ILLEGAL_ACTION
+  ok   move from empty peg B: non-empty requestId
+  ok   GET /api/sessions/236324f374484a59b44d2db3788eee8c returns 200
+  ok   GET after the empty-peg move equals the confirmed envelope
+  ok   malformed JSON returns 400
+  ok   malformed JSON: code INVALID_REQUEST
+  ok   malformed JSON: non-empty requestId
+  ok   GET /api/sessions/236324f374484a59b44d2db3788eee8c returns 200
+  ok   GET after malformed JSON equals the confirmed envelope
+  ok   unknown peg 'D' returns 400
+  ok   unknown peg: code INVALID_REQUEST
+  ok   unknown peg: non-empty requestId
+  ok   GET /api/sessions/236324f374484a59b44d2db3788eee8c returns 200
+  ok   GET after the unknown peg is unchanged
+  ok   treasure-hunt direction body returns 400
+  ok   treasure-hunt direction body: code INVALID_REQUEST
+  ok   treasure-hunt direction body: non-empty requestId
+  ok   GET /api/sessions/236324f374484a59b44d2db3788eee8c returns 200
+  ok   GET after the direction body is unchanged
+  ok   after-write failure returns 500
+  ok   after-write failure: code SAVE_FAILED
+  ok   after-write failure: non-empty requestId
+  ok   GET /api/sessions/236324f374484a59b44d2db3788eee8c returns 200
+  ok   GET after SAVE_FAILED keeps every confirmed field
+  ok   A->B returns 200
+  ok   C->B returns 200
+  ok   A->C returns 200
+  ok   B->A returns 200
+  ok   B->C returns 200
+  ok   A->C returns 200
+  ok   GET /api/sessions/236324f374484a59b44d2db3788eee8c returns 200
+  ok   7-move line: status won
+  ok   7-move line: score 15 (optimal bonus)
+  ok   7-move line: all discs on C
+  ok   move after the win returns 409
+  ok   move after the win: code GAME_COMPLETE
+  ok   move after the win: non-empty requestId
+  ok   GET /api/sessions/236324f374484a59b44d2db3788eee8c returns 200
+  ok   GET after the completed-game move is unchanged
+PASS HTTP integration tests (session 236324f374484a59b44d2db3788eee8c)
+tests exit 0
+  ok   hint: hint returns 200
+  ok   hint: source is model (mode success)
+  FAIL hint: direction is permitted from stored (1,0): east (forged (2,1) would give north)
+  ok   hint: requestId present
+  ok   hint: W3.07 envelope: hint.action is a move, explanation 1-160 units
+  FAIL hint: hint did not change stored state (GET equals East envelope)
+  SKIP browser: Playwright is not installed (facilitator: npm ci && npx playwright install chromium in C:\Users\5858vb\BP\Early Careers Software Engineering (SWE) Programme-2026 - SWE programme - Documents\Week 5\Assests\integrated-release\browser). HTTP checks above still ran.
+api: http://127.0.0.1:57630 (database C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r1\supplied-rehearse\data\game.db)
+  ok   restart: GET cc73ed26e2cb4e9ea66bb6eebcb56122 equals the last confirmed state
+FAIL rehearsal, hint mode success (browser checks SKIPPED); summary C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r1\supplied-rehearse/rehearsal.json
+exit 1

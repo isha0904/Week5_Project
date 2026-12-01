@@ -1,0 +1,12 @@
+$ python tools/hanoi.py browser-test --workspace <new> browser-tests/reload-session.mjs   (adapter commit e704482, before implementation)
+  ok   browser: precondition: A->C, A->B gives A[3] B[2] C[1], eight moves
+  FAIL browser: after reload, pegs match stored state (-)
+  FAIL browser: after reload, every shown field matches
+  FAIL browser: after reload, the same session ID is shown
+  FAIL browser: independent GET of the shown session ID agrees with the reloaded page
+  FAIL browser: browser storage holds only the session ID, never the state ({})
+  FAIL browser: unknown saved session explains what to do ("")
+  ok   browser: unknown saved session shows no game state
+FAIL reload-session test (6)
+
+exit 1
