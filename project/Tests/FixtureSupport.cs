@@ -33,8 +33,13 @@ public static class FixtureSupport
         return await ReadJsonAsync(response);
     }
 
-    public static Task<HttpResponseMessage> MoveAsync(HttpClient client, string id, string direction) =>
-        client.PostAsJsonAsync($"/api/sessions/{id}/actions", new { type = "move", direction });
+    /// <summary>One Hanoi move: the top disc of <paramref name="from"/> onto <paramref name="to"/>.</summary>
+    public static Task<HttpResponseMessage> MoveAsync(HttpClient client, string id, string from, string to) =>
+        client.PostAsJsonAsync($"/api/sessions/{id}/actions", new { type = "move", from, to });
+
+    /// <summary>The discs on one peg, bottom first, from a session envelope.</summary>
+    public static int[] Peg(JsonNode session, string peg) =>
+        session["state"]!["pegs"]![peg]!.AsArray().Select(d => d!.GetValue<int>()).ToArray();
 
     /// <summary>Expected state from the shared fixtures (copied next to the runner).</summary>
     public static JsonNode FixtureState(string id)

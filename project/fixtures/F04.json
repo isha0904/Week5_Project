@@ -1,32 +1,41 @@
 {
   "id": "F04",
-  "description": "Moving off the board edge is rejected and state is unchanged",
+  "description": "Moving from an empty peg is rejected; state unchanged",
   "board": "reference",
   "state": {
-    "position": {
-      "x": 0,
-      "y": 0
+    "pegs": {
+      "A": [
+        3,
+        2,
+        1
+      ],
+      "B": [],
+      "C": []
     },
-    "movesRemaining": 6,
+    "movesRemaining": 10,
     "score": 0,
-    "collected": [],
     "status": "playing"
   },
   "action": {
     "type": "move",
-    "direction": "north"
+    "from": "B",
+    "to": "A"
   },
   "expected": {
     "accepted": false,
-    "reason": "EDGE",
+    "reason": "EMPTY_PEG",
     "state": {
-      "position": {
-        "x": 0,
-        "y": 0
+      "pegs": {
+        "A": [
+          3,
+          2,
+          1
+        ],
+        "B": [],
+        "C": []
       },
-      "movesRemaining": 6,
+      "movesRemaining": 10,
       "score": 0,
-      "collected": [],
       "status": "playing"
     }
   }

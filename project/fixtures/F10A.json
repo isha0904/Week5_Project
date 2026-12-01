@@ -1,32 +1,41 @@
 {
   "id": "F10A",
-  "description": "An unknown direction is rejected as invalid",
+  "description": "An unknown peg is an invalid action",
   "board": "reference",
   "state": {
-    "position": {
-      "x": 0,
-      "y": 0
+    "pegs": {
+      "A": [
+        3,
+        2,
+        1
+      ],
+      "B": [],
+      "C": []
     },
-    "movesRemaining": 6,
+    "movesRemaining": 10,
     "score": 0,
-    "collected": [],
     "status": "playing"
   },
   "action": {
     "type": "move",
-    "direction": "up"
+    "from": "A",
+    "to": "D"
   },
   "expected": {
     "accepted": false,
     "reason": "INVALID_ACTION",
     "state": {
-      "position": {
-        "x": 0,
-        "y": 0
+      "pegs": {
+        "A": [
+          3,
+          2,
+          1
+        ],
+        "B": [],
+        "C": []
       },
-      "movesRemaining": 6,
+      "movesRemaining": 10,
       "score": 0,
-      "collected": [],
       "status": "playing"
     }
   }

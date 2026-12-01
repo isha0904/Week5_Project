@@ -17,21 +17,25 @@ public sealed record Session(string SessionId, string BoardId, GameState State)
 /// <summary>Error body: { "code", "message", "requestId" }. Never contains a stack trace.</summary>
 public sealed record ErrorBody(string Code, string Message, string RequestId);
 
-/// <summary>The one board this release supports (same values as fixtures/board-reference.json).</summary>
+/// <summary>
+/// The one board this release supports (same values as fixtures/board-reference.json). The id stays
+/// "reference" so the existing create route and request shape are unchanged.
+/// </summary>
 public static class ReferenceBoard
 {
     public const string Id = "reference";
 
     public static readonly Board Value = new(
         Id: Id,
-        Name: "Reference treasure hunt",
-        Width: 3,
-        Height: 3,
-        Start: new Position(0, 0),
-        Walls: [new Position(1, 1)],
-        Treasures: [new Treasure("t1", 2, 0, 10)],
-        Exit: new Position(2, 2),
-        InitialMoves: 6);
+        Name: "Tower of Hanoi",
+        Pegs: ["A", "B", "C"],
+        Discs: 3,
+        StartPeg: "A",
+        GoalPeg: "C",
+        InitialMoves: 10,
+        OptimalMoves: 7,
+        SolveScore: 10,
+        OptimalBonus: 5);
 }
 
 /// <summary>Rule adapter contract used by the routes. It knows nothing about HTTP or storage.</summary>
@@ -41,7 +45,7 @@ public interface IGameRules
     MoveResult Apply(Board board, GameState state, MoveAction action);
 }
 
-/// <summary>Delegates to the unchanged Week 4 library and translates rule reasons to API codes.</summary>
+/// <summary>Delegates to the Hanoi rule library and translates rule reasons to API codes.</summary>
 public sealed class GameRules : IGameRules
 {
     public GameState Start(Board board) => Academy.Rules.Rules.InitialState(board);
@@ -49,11 +53,11 @@ public sealed class GameRules : IGameRules
     public MoveResult Apply(Board board, GameState state, MoveAction action)
     {
         var result = Academy.Rules.Rules.EvaluateMove(board, state, action);
-        // WALL and EDGE are both "a well-shaped action that is not allowed here".
+        // SAME_PEG, EMPTY_PEG and LARGER_ON_SMALLER are all "a well-shaped action that is not allowed here".
         var reason = result.Reason switch
         {
             null => null,
-            "WALL" or "EDGE" => "ILLEGAL_ACTION",
+            "SAME_PEG" or "EMPTY_PEG" or "LARGER_ON_SMALLER" => "ILLEGAL_ACTION",
             "GAME_COMPLETE" => "GAME_COMPLETE",
             _ => "INVALID_REQUEST",
         };

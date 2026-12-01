@@ -46,18 +46,19 @@ public static class Routes
             : Results.Ok(session);
     }
 
-    /// <summary>POST /api/sessions/{id}/actions { "type": "move", "direction": "east" }.</summary>
+    /// <summary>POST /api/sessions/{id}/actions { "type": "move", "from": "A", "to": "C" }.</summary>
     public static async Task<IResult> Act(
         string id, HttpContext context, IGameRules rules, ISessionStore store, TrainingFailures failures)
     {
-        // Supplied input-shape validation: string type "move" and a known direction.
+        // Input-shape validation: string type "move" and two known peg names.
+        var pegs = ReferenceBoard.Value.Pegs;
         var body = await RequestParser.ReadObjectAsync(context);
         if (body is null
             || !RequestParser.TryGetString(body.Value, "type", out var type) || type != "move"
-            || !RequestParser.TryGetString(body.Value, "direction", out var direction)
-            || !Academy.Rules.Rules.Directions.ContainsKey(direction))
+            || !RequestParser.TryGetString(body.Value, "from", out var from) || !pegs.Contains(from)
+            || !RequestParser.TryGetString(body.Value, "to", out var to) || !pegs.Contains(to))
         {
-            return Error(context, 400, "INVALID_REQUEST", "Expected { \"type\": \"move\", \"direction\": \"north|east|south|west\" }.");
+            return Error(context, 400, "INVALID_REQUEST", "Expected { \"type\": \"move\", \"from\": \"A|B|C\", \"to\": \"A|B|C\" }.");
         }
 
         // Supplied load of the authoritative session.
@@ -67,7 +68,7 @@ public static class Routes
         // Supplied training-failure flag (TRAINING_FAILURES=1 and X-Training-Failure: after-write).
         var failAfterWrite = failures.Requested(context);
 
-        var result = rules.Apply(ReferenceBoard.Value, session.State, new MoveAction(type, direction));
+        var result = rules.Apply(ReferenceBoard.Value, session.State, new MoveAction(type, from, to));
 
         if (!result.Accepted) return Error(context, 409, result.Reason!, "Move rejected; confirmed state is unchanged.");
 
@@ -78,7 +79,7 @@ public static class Routes
 
     /// <summary>
     /// POST /api/sessions/{id}/hint: loads the authoritative session and forwards only that board and
-    /// state to the Week 3 hint server. Any client-supplied state in the body is ignored. Advice never
+    /// state to the Hanoi hint server. Any client-supplied state in the body is ignored. Advice never
     /// applies an action, so nothing is saved here.
     /// </summary>
     public static async Task<IResult> Hint(string id, HttpContext context, ISessionStore store, HintClient hints)

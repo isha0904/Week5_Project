@@ -1,0 +1,17 @@
+{
+  // Browser code: web/src/*.ts compiles to Api/wwwroot/*.js (committed, because the release
+  // pipeline only runs `dotnet publish`). Build: npm run build:web
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmitOnError": true,
+    "rootDir": "src",
+    "outDir": "../Api/wwwroot",
+    "newLine": "lf"
+  },
+  "include": ["src/**/*.ts"]
+}

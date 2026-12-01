@@ -5,9 +5,10 @@ using Academy.Rules;
 namespace Academy.Api;
 
 /// <summary>
-/// Supplied adapter to the existing local Week 3 hint server (HINT_URL, default http://127.0.0.1:5056).
-/// The hint server computes permitted actions, validates the simulated model answer and falls back
-/// deterministically (first permitted direction in N, E, S, W order, or null). No live model, no keys.
+/// Supplied adapter to the local hint server (HINT_URL, default http://127.0.0.1:5056), unchanged
+/// except for this comment. The Hanoi hint server computes permitted moves, validates the simulated
+/// model answer and falls back deterministically (first permitted move in A-B, A-C, B-A, B-C, C-A,
+/// C-B order, or null). No live model, no keys.
 /// </summary>
 public sealed class HintClient(HttpClient http, ILogger<HintClient> log)
 {

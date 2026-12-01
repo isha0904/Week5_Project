@@ -1,34 +1,41 @@
 {
   "id": "F05",
-  "description": "Reaching the treasure scores ten and records it once",
+  "description": "Moving to the same peg is rejected; state unchanged",
   "board": "reference",
   "state": {
-    "position": {
-      "x": 1,
-      "y": 0
+    "pegs": {
+      "A": [
+        3,
+        2,
+        1
+      ],
+      "B": [],
+      "C": []
     },
-    "movesRemaining": 5,
+    "movesRemaining": 10,
     "score": 0,
-    "collected": [],
     "status": "playing"
   },
   "action": {
     "type": "move",
-    "direction": "east"
+    "from": "A",
+    "to": "A"
   },
   "expected": {
-    "accepted": true,
-    "reason": null,
+    "accepted": false,
+    "reason": "SAME_PEG",
     "state": {
-      "position": {
-        "x": 2,
-        "y": 0
+      "pegs": {
+        "A": [
+          3,
+          2,
+          1
+        ],
+        "B": [],
+        "C": []
       },
-      "movesRemaining": 4,
-      "score": 10,
-      "collected": [
-        "t1"
-      ],
+      "movesRemaining": 10,
+      "score": 0,
       "status": "playing"
     }
   }

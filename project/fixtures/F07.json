@@ -1,36 +1,42 @@
 {
   "id": "F07",
-  "description": "Final-move win: winning is checked before the zero-budget loss",
+  "description": "Final-move win: winning is checked before the zero-budget loss (not optimal: score 10)",
   "board": "reference",
   "state": {
-    "position": {
-      "x": 2,
-      "y": 1
+    "pegs": {
+      "A": [
+        1
+      ],
+      "B": [],
+      "C": [
+        3,
+        2
+      ]
     },
     "movesRemaining": 1,
-    "score": 10,
-    "collected": [
-      "t1"
-    ],
+    "score": 0,
     "status": "playing"
   },
   "action": {
     "type": "move",
-    "direction": "south"
+    "from": "A",
+    "to": "C"
   },
   "expected": {
     "accepted": true,
     "reason": null,
     "state": {
-      "position": {
-        "x": 2,
-        "y": 2
+      "pegs": {
+        "A": [],
+        "B": [],
+        "C": [
+          3,
+          2,
+          1
+        ]
       },
       "movesRemaining": 0,
       "score": 10,
-      "collected": [
-        "t1"
-      ],
       "status": "won"
     }
   }

@@ -1,32 +1,42 @@
 {
   "id": "F03",
-  "description": "Moving into the wall is rejected and state is unchanged",
+  "description": "A to B from the start moves disc 1 and costs one move",
   "board": "reference",
   "state": {
-    "position": {
-      "x": 1,
-      "y": 0
+    "pegs": {
+      "A": [
+        3,
+        2,
+        1
+      ],
+      "B": [],
+      "C": []
     },
-    "movesRemaining": 5,
+    "movesRemaining": 10,
     "score": 0,
-    "collected": [],
     "status": "playing"
   },
   "action": {
     "type": "move",
-    "direction": "south"
+    "from": "A",
+    "to": "B"
   },
   "expected": {
-    "accepted": false,
-    "reason": "WALL",
+    "accepted": true,
+    "reason": null,
     "state": {
-      "position": {
-        "x": 1,
-        "y": 0
+      "pegs": {
+        "A": [
+          3,
+          2
+        ],
+        "B": [
+          1
+        ],
+        "C": []
       },
-      "movesRemaining": 5,
+      "movesRemaining": 9,
       "score": 0,
-      "collected": [],
       "status": "playing"
     }
   }

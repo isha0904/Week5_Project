@@ -1,32 +1,42 @@
 {
   "id": "F02",
-  "description": "East from the start is accepted and costs one move",
+  "description": "A to C from the start moves disc 1 and costs one move",
   "board": "reference",
   "state": {
-    "position": {
-      "x": 0,
-      "y": 0
+    "pegs": {
+      "A": [
+        3,
+        2,
+        1
+      ],
+      "B": [],
+      "C": []
     },
-    "movesRemaining": 6,
+    "movesRemaining": 10,
     "score": 0,
-    "collected": [],
     "status": "playing"
   },
   "action": {
     "type": "move",
-    "direction": "east"
+    "from": "A",
+    "to": "C"
   },
   "expected": {
     "accepted": true,
     "reason": null,
     "state": {
-      "position": {
-        "x": 1,
-        "y": 0
+      "pegs": {
+        "A": [
+          3,
+          2
+        ],
+        "B": [],
+        "C": [
+          1
+        ]
       },
-      "movesRemaining": 5,
+      "movesRemaining": 9,
       "score": 0,
-      "collected": [],
       "status": "playing"
     }
   }

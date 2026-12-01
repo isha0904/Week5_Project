@@ -1,60 +1,69 @@
 namespace Academy.Rules;
 
 /// <summary>
-/// Treasure-hunt rules (shared GAME-CONTRACT.md). These functions never mutate their inputs and
-/// agree with fixtures F01-F11. The API calls them through an adapter; nothing here knows about HTTP.
+/// Tower of Hanoi rules. These functions never mutate their inputs and agree with fixtures F01-F11
+/// (and the JavaScript copy in hint-server/hanoi-rules.mjs). The API calls them through an adapter;
+/// nothing here knows about HTTP.
 /// </summary>
 public static class Rules
 {
-    public static readonly IReadOnlyDictionary<string, (int Dx, int Dy)> Directions =
-        new Dictionary<string, (int, int)>
+    public static GameState InitialState(Board board)
+    {
+        var pegs = new Dictionary<string, IReadOnlyList<int>>();
+        foreach (var peg in board.Pegs)
         {
-            ["north"] = (0, -1),
-            ["east"] = (1, 0),
-            ["south"] = (0, 1),
-            ["west"] = (-1, 0),
-        };
-
-    public static GameState InitialState(Board board) =>
-        new(board.Start, board.InitialMoves, 0, Array.Empty<string>(), "playing");
+            pegs[peg] = peg == board.StartPeg
+                ? Enumerable.Range(1, board.Discs).Reverse().ToArray()
+                : Array.Empty<int>();
+        }
+        return new GameState(pegs, board.InitialMoves, 0, "playing");
+    }
 
     public static MoveResult EvaluateMove(Board board, GameState state, MoveAction? action)
     {
+        // 1. A finished game accepts nothing.
         if (state.Status != "playing") return Reject(state, "GAME_COMPLETE");
-        if (action is null || action.Type != "move" || action.Direction is null
-            || !Directions.TryGetValue(action.Direction, out var step))
+
+        // 2. Shape: { type: "move", from: <peg>, to: <peg> }.
+        if (action is null || action.Type != "move"
+            || action.From is null || !board.Pegs.Contains(action.From)
+            || action.To is null || !board.Pegs.Contains(action.To))
         {
             return Reject(state, "INVALID_ACTION");
         }
 
-        var x = state.Position.X + step.Dx;
-        var y = state.Position.Y + step.Dy;
-        if (x < 0 || y < 0 || x >= board.Width || y >= board.Height) return Reject(state, "EDGE");
-        if (board.Walls.Any(w => w.X == x && w.Y == y)) return Reject(state, "WALL");
+        // 3. Well-shaped moves that the puzzle does not allow.
+        if (action.From == action.To) return Reject(state, "SAME_PEG");
+        var from = state.Pegs[action.From];
+        if (from.Count == 0) return Reject(state, "EMPTY_PEG");
+        var disc = from[^1];
+        var to = state.Pegs[action.To];
+        if (to.Count > 0 && to[^1] < disc) return Reject(state, "LARGER_ON_SMALLER");
 
-        // 1. Move and charge one move.
-        var collected = state.Collected.ToList();
-        var score = state.Score;
-        // 2. An uncollected treasure scores once.
-        foreach (var t in board.Treasures)
-        {
-            if (t.X == x && t.Y == y && !collected.Contains(t.Id))
-            {
-                collected.Add(t.Id);
-                score += t.Value;
-            }
-        }
-
+        // 4. Move the top disc and charge one move.
+        var pegs = Copy(state.Pegs);
+        pegs[action.From] = from.Take(from.Count - 1).ToArray();
+        pegs[action.To] = to.Append(disc).ToArray();
         var moves = state.MovesRemaining - 1;
-        var allCollected = board.Treasures.All(t => collected.Contains(t.Id));
-        // 3. Win on the exit is checked before 4. the zero-budget loss (fixture F07).
-        var status = x == board.Exit.X && y == board.Exit.Y && allCollected ? "won"
-            : moves == 0 ? "lost"
-            : "playing";
 
-        return new MoveResult(true, null, new GameState(new Position(x, y), moves, score, collected, status));
+        // 5. The win is checked before 6. the zero-budget loss (fixture F07).
+        var solved = pegs[board.GoalPeg].Count == board.Discs;
+        var used = board.InitialMoves - moves;
+        var score = solved
+            ? state.Score + board.SolveScore + (used == board.OptimalMoves ? board.OptimalBonus : 0)
+            : state.Score;
+        var status = solved ? "won" : moves == 0 ? "lost" : "playing";
+
+        return new MoveResult(true, null, new GameState(pegs, moves, score, status));
+    }
+
+    private static Dictionary<string, IReadOnlyList<int>> Copy(IReadOnlyDictionary<string, IReadOnlyList<int>> pegs)
+    {
+        var copy = new Dictionary<string, IReadOnlyList<int>>();
+        foreach (var (peg, discs) in pegs) copy[peg] = discs.ToArray();
+        return copy;
     }
 
     private static MoveResult Reject(GameState state, string reason) =>
-        new(false, reason, state with { Collected = state.Collected.ToArray() });
+        new(false, reason, state with { Pegs = Copy(state.Pegs) });
 }

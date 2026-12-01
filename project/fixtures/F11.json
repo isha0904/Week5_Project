@@ -1,33 +1,43 @@
 {
   "id": "F11",
-  "description": "Reaching the exit without the treasure does not win",
+  "description": "The last move of the 7-move line wins with the optimal bonus: score 15",
   "board": "reference",
   "state": {
-    "position": {
-      "x": 2,
-      "y": 1
+    "pegs": {
+      "A": [
+        1
+      ],
+      "B": [],
+      "C": [
+        3,
+        2
+      ]
     },
-    "movesRemaining": 3,
+    "movesRemaining": 4,
     "score": 0,
-    "collected": [],
     "status": "playing"
   },
   "action": {
     "type": "move",
-    "direction": "south"
+    "from": "A",
+    "to": "C"
   },
   "expected": {
     "accepted": true,
     "reason": null,
     "state": {
-      "position": {
-        "x": 2,
-        "y": 2
+      "pegs": {
+        "A": [],
+        "B": [],
+        "C": [
+          3,
+          2,
+          1
+        ]
       },
-      "movesRemaining": 2,
-      "score": 0,
-      "collected": [],
-      "status": "playing"
+      "movesRemaining": 3,
+      "score": 15,
+      "status": "won"
     }
   }
 }
