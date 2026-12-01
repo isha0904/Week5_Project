@@ -21,6 +21,21 @@ let board: Board | null = null;
 let confirmed: Session | null = null; // the last envelope the server confirmed
 let busy = false;
 
+/** The only thing the browser keeps between page loads: the current session ID (never the state). */
+const SAVED_SESSION_KEY = 'hanoi.sessionId';
+
+function rememberSession(session: Session): void {
+  try { localStorage.setItem(SAVED_SESSION_KEY, session.sessionId); } catch { /* storage unavailable: no reload recovery */ }
+}
+
+function savedSessionId(): string | null {
+  try { return localStorage.getItem(SAVED_SESSION_KEY); } catch { return null; }
+}
+
+function forgetSavedSession(): void {
+  try { localStorage.removeItem(SAVED_SESSION_KEY); } catch { /* nothing to forget */ }
+}
+
 /** True once the confirmed game has ended (won or lost): no more moves are possible. */
 function finished(): boolean {
   return confirmed !== null && confirmed.state.status !== 'playing';
@@ -146,6 +161,7 @@ async function perform(work: () => Promise<Session>, describe?: (error: ShownErr
   showError(null);
   try {
     confirmed = await work();
+    rememberSession(confirmed);
   } catch (error) {
     const shown = asShown(error);
     showError(describe ? describe(shown) : shown); // recoverable: the previous confirmed state stays on screen
@@ -195,4 +211,22 @@ $('#hint').addEventListener('click', async () => {
   }
 });
 
-getBoard().then((b) => { board = b; render(); }).catch((error: unknown) => showError(asShown(error)));
+/** Page start: load the board, then reload the saved session (if any) from the server with a GET. */
+async function start(): Promise<void> {
+  try {
+    board = await getBoard();
+  } catch (error) {
+    showError(asShown(error));
+    return;
+  }
+  render();
+  const saved = savedSessionId();
+  if (!saved) return;
+  await perform(() => loadSession(saved), (error) => {
+    if (error.code !== 'NOT_FOUND') return error; // e.g. server down: keep the ID and let the user retry
+    forgetSavedSession();
+    return { ...error, message: `Saved session ${saved} was not found on the server. Start a New game.` };
+  });
+}
+
+void start();

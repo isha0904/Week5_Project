@@ -1,0 +1,58 @@
+$ python tools/hanoi.py browser-test --workspace <new> browser-tests/reload-session.mjs browser-tests/illegal-move.mjs browser-tests/completed-game.mjs browser-tests/hanoi-rehearse.mjs   (after gap 3)
+$ node browser-tests\reload-session.mjs http://127.0.0.1:56530
+  ok   browser: precondition: A->C, A->B gives A[3] B[2] C[1], eight moves
+  ok   browser: after reload, pegs match stored state (A[3] B[2] C[1])
+  ok   browser: after reload, every shown field matches
+  ok   browser: after reload, the same session ID is shown
+  ok   browser: independent GET of the shown session ID agrees with the reloaded page
+  ok   browser: browser storage holds only the session ID, never the state ({"hanoi.sessionId":"85d7816785f5489386e3595ff6c77c52"})
+  ok   browser: unknown saved session explains what to do ("NOT_FOUND: Saved session missing-session was not found on the server. Start a New game. (request req-c30d5ba5be2f)")
+  ok   browser: unknown saved session shows no game state
+PASS reload-session test
+exit 0
+$ node browser-tests\illegal-move.mjs http://127.0.0.1:56530
+  ok   browser: precondition: A->C gives A[3,2] B[] C[1]
+  ok   browser: keeps the code and request ID ("ILLEGAL_ACTION: Disc 2 can't go on disc 1: a larger disc never goes on a smaller one. Nothing moved. (request req-0c90a8ae5c9b)")
+  ok   browser: error explains which disc (larger on smaller)
+  ok   browser: display unchanged after the larger-on-smaller move
+  ok   browser: independent GET unchanged after the larger-on-smaller move
+  ok   browser: keeps the code and request ID ("ILLEGAL_ACTION: Peg B is empty: there is no disc to move. Nothing moved. (request req-8533c104172a)")
+  ok   browser: error explains the empty peg
+  ok   browser: display unchanged after the empty-peg move
+  ok   browser: independent GET unchanged after the empty-peg move
+  ok   browser: a legal move clears the error
+PASS illegal-move test
+exit 0
+$ node browser-tests\completed-game.mjs http://127.0.0.1:56530
+  ok   browser: move buttons enabled while playing
+  ok   browser: no completion message while playing
+  ok   browser: precondition: the 7-move line wins with score 15
+  ok   browser: completion banner visible ("Solved in 7 moves (shortest!): score 15. Start a New game to play again.")
+  ok   browser: move buttons disabled after win
+  ok   browser: move sent to the API after the win is 409 GAME_COMPLETE (409 GAME_COMPLETE req-87cc1012d733)
+  ok   browser: independent GET unchanged after the completed-game move
+  ok   browser: completion banner still shown after Load session
+  ok   browser: move buttons still disabled after Load session
+  ok   browser: New game enables the move buttons again
+  ok   browser: New game clears the completion message
+  ok   browser: precondition: ten moves without solving lose
+  ok   browser: lost banner visible ("Out of moves: 0 of 3 discs on C. Start a New game to try again.")
+  ok   browser: move buttons disabled after a loss
+PASS completed-game test
+exit 0
+$ node browser-tests\hanoi-rehearse.mjs http://127.0.0.1:56530
+  ok   browser: New game shows A[3,2,1] B[] C[]
+  ok   browser: A->C renders A[3,2] B[] C[1], nine moves, score 0
+  ok   browser: A->C again shows ILLEGAL_ACTION with a request ID (ILLEGAL_ACTION: Disc 2 can't go on disc 1: a larger disc never goes on a smaller one. Nothing moved. (request req-2a7cb735be26))
+  ok   browser: display unchanged after the rejected A->C
+  ok   browser: independent GET unchanged after the rejected A->C
+  ok   browser: hint source model (Hint (model): A -> B - Simulated model: move disc 2 from A to B; shortest route, 6 moves to solve.)
+  ok   browser: hint suggests A -> B from the stored layout
+  ok   browser: hint did not move a disc
+  ok   browser: 7-move line: won with score 15, all discs on C
+  ok   browser: subsequent GET agrees: won, score 15
+  ok   browser: Load session shows the same confirmed state
+PASS browser checks (self-authored Hanoi rehearse)
+exit 0
+PASS browser tests {'browser-tests/reload-session.mjs': 0, 'browser-tests/illegal-move.mjs': 0, 'browser-tests/completed-game.mjs': 0, 'browser-tests/hanoi-rehearse.mjs': 0} (workspace C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r3\gap3-after)
+exit 0
