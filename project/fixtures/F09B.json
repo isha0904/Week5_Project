@@ -1,0 +1,46 @@
+{
+  "id": "F09B",
+  "description": "No action is accepted after a loss",
+  "board": "reference",
+  "state": {
+    "pegs": {
+      "A": [
+        3
+      ],
+      "B": [
+        2
+      ],
+      "C": [
+        1
+      ]
+    },
+    "movesRemaining": 0,
+    "score": 0,
+    "status": "lost"
+  },
+  "action": {
+    "type": "move",
+    "from": "A",
+    "to": "B"
+  },
+  "expected": {
+    "accepted": false,
+    "reason": "GAME_COMPLETE",
+    "state": {
+      "pegs": {
+        "A": [
+          3
+        ],
+        "B": [
+          2
+        ],
+        "C": [
+          1
+        ]
+      },
+      "movesRemaining": 0,
+      "score": 0,
+      "status": "lost"
+    }
+  }
+}

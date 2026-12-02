@@ -1,0 +1,47 @@
+$ python tools/hanoi.py telemetry --workspace <new> --no-wait   (Podman not installed: LOCAL MOCK data source, NOT Grafana)
+  NOTE: Loki/Grafana unavailable: using the LOCAL MOCK query. This is NOT Grafana evidence.
+migrate: Applied migrations: 20261010222958_InitialSessions / Database: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r4\telemetry\data\game.db
+api: http://127.0.0.1:51336 (database C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r4\telemetry\data\game.db)
+accepted move A->C: 200; injected failure A->B: 500 SAVE_FAILED
+requestId of the failed action: req-847eacca7dcf
+GET after failure: {"pegs": {"A": [3, 2], "B": [], "C": [1]}, "movesRemaining": 9, "score": 0, "status": "playing"}
+  ok   record with this requestId reached the data source
+  ok   status 500
+  ok   outcome rejected
+  ok   traceId present
+  ok   api.log has the requestId
+  ok   stored state unchanged: pegs still A[3,2] B[] C[1], nine moves
+evidence: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r4\telemetry/api.log, C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r4\telemetry\action-spans.jsonl, C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r4\telemetry/grafana-query.json (local-mock (NOT Grafana/Loki evidence))
+PASS request-filtered data-source check (SELF-AUTHORED Hanoi check (replaces a supplied treasure-hunt check; not a supplied gate))
+Browser: http://127.0.0.1:51336/ (New game, A->C, tick Fail next save, A->B; correlate that request ID)
+exit 0
+
+$ grep req-847eacca7dcf api.log
+{"Timestamp":"2026-12-01T10:53:46.699Z","EventId":0,"LogLevel":"Warning","Category":"Academy.Api.Errors","Message":"Save failed for req-847eacca7dcf: Training failure injected after the write and before commit.","State":{"RequestId":"req-847eacca7dcf","Reason":"Training failure injected after the write and before commit.","{OriginalFormat}":"Save failed for {RequestId}: {Reason}"}}
+{"Timestamp":"2026-12-01T10:53:46.701Z","EventId":0,"LogLevel":"Information","Category":"Api","Message":"Game action req-847eacca7dcf completed 500 rejected ab58a1f80fdefd287b24e61c57779f29","State":{"RequestId":"req-847eacca7dcf","Status":500,"Outcome":"rejected","TraceId":"ab58a1f80fdefd287b24e61c57779f29","{OriginalFormat}":"Game action {RequestId} completed {Status} {Outcome} {TraceId}"}}
+
+$ grep req-847eacca7dcf action-spans.jsonl
+{"ts": "2026-12-01T10:53:46.6869215Z", "job": "academy-w5-actions", "session": "telemetry", "name": "game.action", "spanId": "938fedb5d23a0963", "spanStatus": "Error", "spanDurationMs": 14.8, "requestId": "req-847eacca7dcf", "status": 500, "outcome": "rejected", "traceId": "ab58a1f80fdefd287b24e61c57779f29", "durationMs": 14}
+
+$ cat grafana-query.json
+{
+  "mode": "local-mock (NOT Grafana/Loki evidence)",
+  "records": [
+    {
+      "ts": "2026-12-01T10:53:46.6869215Z",
+      "job": "academy-w5-actions",
+      "session": "telemetry",
+      "name": "game.action",
+      "spanId": "938fedb5d23a0963",
+      "spanStatus": "Error",
+      "spanDurationMs": 14.8,
+      "requestId": "req-847eacca7dcf",
+      "status": 500,
+      "outcome": "rejected",
+      "traceId": "ab58a1f80fdefd287b24e61c57779f29",
+      "durationMs": 14
+    }
+  ],
+  "requestId": "req-847eacca7dcf",
+  "label": "SELF-AUTHORED Hanoi check (replaces a supplied treasure-hunt check; not a supplied gate)"
+}

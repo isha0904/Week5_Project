@@ -1,0 +1,25 @@
+{
+  "id": "F01",
+  "description": "Start: initial state from the reference board",
+  "board": "reference",
+  "state": null,
+  "action": null,
+  "expected": {
+    "accepted": null,
+    "reason": null,
+    "state": {
+      "pegs": {
+        "A": [
+          3,
+          2,
+          1
+        ],
+        "B": [],
+        "C": []
+      },
+      "movesRemaining": 10,
+      "score": 0,
+      "status": "playing"
+    }
+  }
+}

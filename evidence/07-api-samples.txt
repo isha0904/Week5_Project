@@ -1,0 +1,109 @@
+### board
+$ curl -si -X GET http://127.0.0.1:5066/api/boards/reference
+HTTP/1.1 200 OK
+X-Request-Id: req-07b45016f6a4
+X-Lab-Release: known-good
+{"id":"reference","name":"Tower of Hanoi","pegs":["A","B","C"],"discs":3,"startPeg":"A","goalPeg":"C","initialMoves":10,"optimalMoves":7,"solveScore":10,"optimalBonus":5}
+
+### start
+$ curl -si -X POST -d '{"boardId":"reference"}' http://127.0.0.1:5066/api/sessions
+{"sessionId":"12528a44e7c244dd8ae92afd5781b9c8","boardId":"reference","state":{"pegs":{"A":[3,2,1],"B":[],"C":[]},"movesRemaining":10,"score":0,"status":"playing"},"id":"12528a44e7c244dd8ae92afd5781b9c8"}
+
+### accepted action
+$ curl -si -X POST -H 'Content-Type: application/json' -d '{"type":"move","from":"A","to":"C"}' http://127.0.0.1:5066/api/sessions/12528a44e7c244dd8ae92afd5781b9c8/actions
+HTTP/1.1 200 OK
+X-Request-Id: req-3586c0874f1f
+X-Lab-Release: known-good
+{"sessionId":"12528a44e7c244dd8ae92afd5781b9c8","boardId":"reference","state":{"pegs":{"A":[3,2],"B":[],"C":[1]},"movesRemaining":9,"score":0,"status":"playing"},"id":"12528a44e7c244dd8ae92afd5781b9c8"}
+
+### get
+$ curl -si -X GET http://127.0.0.1:5066/api/sessions/12528a44e7c244dd8ae92afd5781b9c8
+HTTP/1.1 200 OK
+X-Request-Id: req-28f0aeaef807
+X-Lab-Release: known-good
+{"sessionId":"12528a44e7c244dd8ae92afd5781b9c8","boardId":"reference","state":{"pegs":{"A":[3,2],"B":[],"C":[1]},"movesRemaining":9,"score":0,"status":"playing"},"id":"12528a44e7c244dd8ae92afd5781b9c8"}
+
+### hint (advice only; the forged state in the body is ignored)
+$ curl -si -X POST -H 'Content-Type: application/json' -d '{"state":{"pegs":{"A":[3,2,1],"B":[],"C":[]}}}' http://127.0.0.1:5066/api/sessions/12528a44e7c244dd8ae92afd5781b9c8/hint
+HTTP/1.1 200 OK
+X-Request-Id: req-c33b71cc9825
+X-Lab-Release: known-good
+{"hint":{"action":{"type":"move","from":"A","to":"B"},"explanation":"Simulated model: move disc 2 from A to B; shortest route, 6 moves to solve."},"source":"model","requestId":"req-c33b71cc9825"}
+
+### GET after hint (unchanged)
+$ curl -si -X GET http://127.0.0.1:5066/api/sessions/12528a44e7c244dd8ae92afd5781b9c8
+HTTP/1.1 200 OK
+X-Request-Id: req-5ccfda601986
+X-Lab-Release: known-good
+{"sessionId":"12528a44e7c244dd8ae92afd5781b9c8","boardId":"reference","state":{"pegs":{"A":[3,2],"B":[],"C":[1]},"movesRemaining":9,"score":0,"status":"playing"},"id":"12528a44e7c244dd8ae92afd5781b9c8"}
+
+### malformed body
+$ curl -si -X POST -H 'Content-Type: application/json' -d '{' http://127.0.0.1:5066/api/sessions/12528a44e7c244dd8ae92afd5781b9c8/actions
+HTTP/1.1 400 Bad Request
+X-Request-Id: req-564cef0993af
+X-Lab-Release: known-good
+{"code":"INVALID_REQUEST","message":"Expected { \u0022type\u0022: \u0022move\u0022, \u0022from\u0022: \u0022A|B|C\u0022, \u0022to\u0022: \u0022A|B|C\u0022 }.","requestId":"req-564cef0993af"}
+
+### GET after malformed (unchanged)
+$ curl -si -X GET http://127.0.0.1:5066/api/sessions/12528a44e7c244dd8ae92afd5781b9c8
+HTTP/1.1 200 OK
+X-Request-Id: req-2e31af8b29c8
+X-Lab-Release: known-good
+{"sessionId":"12528a44e7c244dd8ae92afd5781b9c8","boardId":"reference","state":{"pegs":{"A":[3,2],"B":[],"C":[1]},"movesRemaining":9,"score":0,"status":"playing"},"id":"12528a44e7c244dd8ae92afd5781b9c8"}
+
+### unknown peg
+$ curl -si -X POST -H 'Content-Type: application/json' -d '{"type":"move","from":"A","to":"D"}' http://127.0.0.1:5066/api/sessions/12528a44e7c244dd8ae92afd5781b9c8/actions
+HTTP/1.1 400 Bad Request
+X-Request-Id: req-5a78ac9f35ee
+X-Lab-Release: known-good
+{"code":"INVALID_REQUEST","message":"Expected { \u0022type\u0022: \u0022move\u0022, \u0022from\u0022: \u0022A|B|C\u0022, \u0022to\u0022: \u0022A|B|C\u0022 }.","requestId":"req-5a78ac9f35ee"}
+
+### larger disc on smaller (A->C again: disc 2 onto disc 1)
+$ curl -si -X POST -H 'Content-Type: application/json' -d '{"type":"move","from":"A","to":"C"}' http://127.0.0.1:5066/api/sessions/12528a44e7c244dd8ae92afd5781b9c8/actions
+HTTP/1.1 409 Conflict
+X-Request-Id: req-4770e135fc5a
+X-Lab-Release: known-good
+{"code":"ILLEGAL_ACTION","message":"Move rejected; confirmed state is unchanged.","requestId":"req-4770e135fc5a"}
+
+### GET after illegal move (unchanged)
+$ curl -si -X GET http://127.0.0.1:5066/api/sessions/12528a44e7c244dd8ae92afd5781b9c8
+HTTP/1.1 200 OK
+X-Request-Id: req-c8a2bfc57d29
+X-Lab-Release: known-good
+{"sessionId":"12528a44e7c244dd8ae92afd5781b9c8","boardId":"reference","state":{"pegs":{"A":[3,2],"B":[],"C":[1]},"movesRemaining":9,"score":0,"status":"playing"},"id":"12528a44e7c244dd8ae92afd5781b9c8"}
+
+### empty peg (B->A)
+$ curl -si -X POST -H 'Content-Type: application/json' -d '{"type":"move","from":"B","to":"A"}' http://127.0.0.1:5066/api/sessions/12528a44e7c244dd8ae92afd5781b9c8/actions
+HTTP/1.1 409 Conflict
+X-Request-Id: req-eb0a71186533
+X-Lab-Release: known-good
+{"code":"ILLEGAL_ACTION","message":"Move rejected; confirmed state is unchanged.","requestId":"req-eb0a71186533"}
+
+### after the rest of the 7-move line (A-B, C-B, A-C, B-A, B-C, A-C): won
+$ curl -si -X GET http://127.0.0.1:5066/api/sessions/12528a44e7c244dd8ae92afd5781b9c8
+HTTP/1.1 200 OK
+X-Request-Id: req-569bad673f83
+X-Lab-Release: known-good
+{"sessionId":"12528a44e7c244dd8ae92afd5781b9c8","boardId":"reference","state":{"pegs":{"A":[],"B":[],"C":[3,2,1]},"movesRemaining":3,"score":15,"status":"won"},"id":"12528a44e7c244dd8ae92afd5781b9c8"}
+
+### action after completion
+$ curl -si -X POST -H 'Content-Type: application/json' -d '{"type":"move","from":"C","to":"A"}' http://127.0.0.1:5066/api/sessions/12528a44e7c244dd8ae92afd5781b9c8/actions
+HTTP/1.1 409 Conflict
+X-Request-Id: req-584a6888c184
+X-Lab-Release: known-good
+{"code":"GAME_COMPLETE","message":"Move rejected; confirmed state is unchanged.","requestId":"req-584a6888c184"}
+
+### GET after the completed-game action (unchanged)
+$ curl -si -X GET http://127.0.0.1:5066/api/sessions/12528a44e7c244dd8ae92afd5781b9c8
+HTTP/1.1 200 OK
+X-Request-Id: req-740cc82d9261
+X-Lab-Release: known-good
+{"sessionId":"12528a44e7c244dd8ae92afd5781b9c8","boardId":"reference","state":{"pegs":{"A":[],"B":[],"C":[3,2,1]},"movesRemaining":3,"score":15,"status":"won"},"id":"12528a44e7c244dd8ae92afd5781b9c8"}
+
+### hint after completion
+$ curl -si -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:5066/api/sessions/12528a44e7c244dd8ae92afd5781b9c8/hint
+HTTP/1.1 200 OK
+X-Request-Id: req-4fbf00a0404a
+X-Lab-Release: known-good
+{"hint":null,"source":"fallback","requestId":"req-4fbf00a0404a"}
+

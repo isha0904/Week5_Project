@@ -1,0 +1,41 @@
+{
+  "id": "F10B",
+  "description": "A missing 'to' is an invalid action",
+  "board": "reference",
+  "state": {
+    "pegs": {
+      "A": [
+        3,
+        2,
+        1
+      ],
+      "B": [],
+      "C": []
+    },
+    "movesRemaining": 10,
+    "score": 0,
+    "status": "playing"
+  },
+  "action": {
+    "type": "move",
+    "from": "A"
+  },
+  "expected": {
+    "accepted": false,
+    "reason": "INVALID_ACTION",
+    "state": {
+      "pegs": {
+        "A": [
+          3,
+          2,
+          1
+        ],
+        "B": [],
+        "C": []
+      },
+      "movesRemaining": 10,
+      "score": 0,
+      "status": "playing"
+    }
+  }
+}

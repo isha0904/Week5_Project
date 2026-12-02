@@ -1,0 +1,16 @@
+{
+  "id": "reference",
+  "name": "Tower of Hanoi",
+  "pegs": [
+    "A",
+    "B",
+    "C"
+  ],
+  "discs": 3,
+  "startPeg": "A",
+  "goalPeg": "C",
+  "initialMoves": 10,
+  "optimalMoves": 7,
+  "solveScore": 10,
+  "optimalBonus": 5
+}

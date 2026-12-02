@@ -1,0 +1,44 @@
+{
+  "id": "F06",
+  "description": "A larger disc cannot go on a smaller one; state unchanged",
+  "board": "reference",
+  "state": {
+    "pegs": {
+      "A": [
+        3,
+        2
+      ],
+      "B": [],
+      "C": [
+        1
+      ]
+    },
+    "movesRemaining": 9,
+    "score": 0,
+    "status": "playing"
+  },
+  "action": {
+    "type": "move",
+    "from": "A",
+    "to": "C"
+  },
+  "expected": {
+    "accepted": false,
+    "reason": "LARGER_ON_SMALLER",
+    "state": {
+      "pegs": {
+        "A": [
+          3,
+          2
+        ],
+        "B": [],
+        "C": [
+          1
+        ]
+      },
+      "movesRemaining": 9,
+      "score": 0,
+      "status": "playing"
+    }
+  }
+}

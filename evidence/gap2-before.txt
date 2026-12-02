@@ -1,0 +1,14 @@
+$ python tools/hanoi.py browser-test --workspace <new> browser-tests/illegal-move.mjs   (adapter commit e704482, before implementation)
+  ok   browser: precondition: A->C gives A[3,2] B[] C[1]
+  ok   browser: keeps the code and request ID ("ILLEGAL_ACTION: Move rejected; confirmed state is unchanged. (request req-1eb44bf9b578)")
+  FAIL browser: error explains which disc (larger on smaller)
+  ok   browser: display unchanged after the larger-on-smaller move
+  ok   browser: independent GET unchanged after the larger-on-smaller move
+  ok   browser: keeps the code and request ID ("ILLEGAL_ACTION: Move rejected; confirmed state is unchanged. (request req-14389f440464)")
+  FAIL browser: error explains the empty peg
+  ok   browser: display unchanged after the empty-peg move
+  ok   browser: independent GET unchanged after the empty-peg move
+  ok   browser: a legal move clears the error
+FAIL illegal-move test (2)
+
+exit 1

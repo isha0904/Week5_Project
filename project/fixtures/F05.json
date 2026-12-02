@@ -1,0 +1,42 @@
+{
+  "id": "F05",
+  "description": "Moving to the same peg is rejected; state unchanged",
+  "board": "reference",
+  "state": {
+    "pegs": {
+      "A": [
+        3,
+        2,
+        1
+      ],
+      "B": [],
+      "C": []
+    },
+    "movesRemaining": 10,
+    "score": 0,
+    "status": "playing"
+  },
+  "action": {
+    "type": "move",
+    "from": "A",
+    "to": "A"
+  },
+  "expected": {
+    "accepted": false,
+    "reason": "SAME_PEG",
+    "state": {
+      "pegs": {
+        "A": [
+          3,
+          2,
+          1
+        ],
+        "B": [],
+        "C": []
+      },
+      "movesRemaining": 10,
+      "score": 0,
+      "status": "playing"
+    }
+  }
+}

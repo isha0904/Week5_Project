@@ -1,0 +1,18 @@
+$ python tools/hanoi.py browser-test --workspace <new> browser-tests/completed-game.mjs   (adapter commit e704482, before implementation)
+  ok   browser: move buttons enabled while playing
+  ok   browser: no completion message while playing
+  ok   browser: precondition: the 7-move line wins with score 15
+  FAIL browser: completion banner visible ("")
+  FAIL browser: move buttons disabled after win
+  ok   browser: move sent to the API after the win is 409 GAME_COMPLETE (409 GAME_COMPLETE req-487332801225)
+  ok   browser: independent GET unchanged after the completed-game move
+  FAIL browser: completion banner still shown after Load session
+  FAIL browser: move buttons still disabled after Load session
+  ok   browser: New game enables the move buttons again
+  ok   browser: New game clears the completion message
+  ok   browser: precondition: ten moves without solving lose
+  FAIL browser: lost banner visible ("")
+  FAIL browser: move buttons disabled after a loss
+FAIL completed-game test (6)
+
+exit 1

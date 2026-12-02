@@ -1,0 +1,42 @@
+{
+  "id": "F09A",
+  "description": "No action is accepted after a win",
+  "board": "reference",
+  "state": {
+    "pegs": {
+      "A": [],
+      "B": [],
+      "C": [
+        3,
+        2,
+        1
+      ]
+    },
+    "movesRemaining": 3,
+    "score": 15,
+    "status": "won"
+  },
+  "action": {
+    "type": "move",
+    "from": "A",
+    "to": "B"
+  },
+  "expected": {
+    "accepted": false,
+    "reason": "GAME_COMPLETE",
+    "state": {
+      "pegs": {
+        "A": [],
+        "B": [],
+        "C": [
+          3,
+          2,
+          1
+        ]
+      },
+      "movesRemaining": 3,
+      "score": 15,
+      "status": "won"
+    }
+  }
+}

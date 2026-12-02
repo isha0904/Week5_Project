@@ -1,0 +1,43 @@
+{
+  "id": "F11",
+  "description": "The last move of the 7-move line wins with the optimal bonus: score 15",
+  "board": "reference",
+  "state": {
+    "pegs": {
+      "A": [
+        1
+      ],
+      "B": [],
+      "C": [
+        3,
+        2
+      ]
+    },
+    "movesRemaining": 4,
+    "score": 0,
+    "status": "playing"
+  },
+  "action": {
+    "type": "move",
+    "from": "A",
+    "to": "C"
+  },
+  "expected": {
+    "accepted": true,
+    "reason": null,
+    "state": {
+      "pegs": {
+        "A": [],
+        "B": [],
+        "C": [
+          3,
+          2,
+          1
+        ]
+      },
+      "movesRemaining": 3,
+      "score": 15,
+      "status": "won"
+    }
+  }
+}

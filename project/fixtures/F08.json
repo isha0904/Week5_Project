@@ -1,0 +1,45 @@
+{
+  "id": "F08",
+  "description": "Using the last move without solving loses",
+  "board": "reference",
+  "state": {
+    "pegs": {
+      "A": [
+        3,
+        2
+      ],
+      "B": [],
+      "C": [
+        1
+      ]
+    },
+    "movesRemaining": 1,
+    "score": 0,
+    "status": "playing"
+  },
+  "action": {
+    "type": "move",
+    "from": "A",
+    "to": "B"
+  },
+  "expected": {
+    "accepted": true,
+    "reason": null,
+    "state": {
+      "pegs": {
+        "A": [
+          3
+        ],
+        "B": [
+          2
+        ],
+        "C": [
+          1
+        ]
+      },
+      "movesRemaining": 0,
+      "score": 0,
+      "status": "lost"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "F03",
+  "description": "A to B from the start moves disc 1 and costs one move",
+  "board": "reference",
+  "state": {
+    "pegs": {
+      "A": [
+        3,
+        2,
+        1
+      ],
+      "B": [],
+      "C": []
+    },
+    "movesRemaining": 10,
+    "score": 0,
+    "status": "playing"
+  },
+  "action": {
+    "type": "move",
+    "from": "A",
+    "to": "B"
+  },
+  "expected": {
+    "accepted": true,
+    "reason": null,
+    "state": {
+      "pegs": {
+        "A": [
+          3,
+          2
+        ],
+        "B": [
+          1
+        ],
+        "C": []
+      },
+      "movesRemaining": 9,
+      "score": 0,
+      "status": "playing"
+    }
+  }
+}

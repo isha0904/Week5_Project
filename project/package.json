@@ -1,0 +1,16 @@
+{
+  "name": "academy-w5-hanoi-dev",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Developer tooling only: TypeScript for the browser code (web/src -> Api/wwwroot) and Playwright for browser tests. The release image does not use this file.",
+  "scripts": {
+    "build:web": "tsc -p web",
+    "check:web": "tsc -p web --noEmit",
+    "test:rules": "node --test hint-server/hanoi-rules.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.61.0",
+    "typescript": "5.9.3"
+  }
+}
