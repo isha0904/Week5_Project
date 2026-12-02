@@ -133,7 +133,7 @@ function discElement(disc: number): HTMLDivElement {
     el = document.createElement('div');
     el.className = 'disc';
     el.dataset.disc = String(disc);
-    el.style.width = `${34 + disc * 26}px`;
+    el.style.width = `${25 + disc * 20}%`; // of the peg column: 45%, 65%, 85%, so discs scale with the screen
     el.textContent = String(disc);
     el.addEventListener('pointerdown', onPointerDown);
     discElements.set(disc, el);
@@ -174,7 +174,7 @@ function renderPegs(state: GameState | undefined): void {
   const dropped = droppedDisc;
   droppedDisc = null;
   if (!motion) return;
-  const liftTo = $('#board').getBoundingClientRect().top - 14;
+  const liftTo = $('.board-wrap').getBoundingClientRect().top + 4; // the arc passes above the peg tops
   for (const disc of present) {
     const el = discElements.get(disc);
     const from = before.get(disc);
@@ -296,6 +296,7 @@ function render(): void {
   show('movesRemaining', s ? String(s.movesRemaining) : '-');
   show('score', s ? String(s.score) : '-');
   show('status', s ? s.status : '-');
+  $('[data-field="status"]').dataset.value = s?.status ?? '';
   renderResult(s);
   updateControls();
   $<HTMLInputElement>('#session-id').value = confirmed?.sessionId ?? '';
@@ -408,6 +409,20 @@ function resumeGame(): void {
   });
 }
 $('#load-session').addEventListener('click', resumeGame);
+
+$('#copy-id').addEventListener('click', async () => {
+  const id = $<HTMLInputElement>('#session-id').value;
+  const button = $('#copy-id');
+  if (!id) return;
+  try {
+    await navigator.clipboard.writeText(id);
+    button.textContent = 'Copied';
+  } catch {
+    $<HTMLInputElement>('#session-id').select(); // clipboard blocked: select it so Ctrl+C works
+    button.textContent = 'Press Ctrl+C';
+  }
+  setTimeout(() => { button.textContent = 'Copy'; }, 1500);
+});
 $('#load-id').addEventListener('keydown', (event) => { if (event.key === 'Enter') resumeGame(); });
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-move]')) {
@@ -445,6 +460,8 @@ $('#hint').addEventListener('click', async () => {
 
 /** Page start: load the board, then reload the saved session (if any) from the server with a GET. */
 async function start(): Promise<void> {
+  // Small screens start with How to play collapsed so the board is visible straight away.
+  if (window.matchMedia('(max-width: 600px)').matches) $<HTMLDetailsElement>('.about').open = false;
   try {
     board = await getBoard();
   } catch (error) {

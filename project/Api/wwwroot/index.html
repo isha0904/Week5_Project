@@ -3,85 +3,83 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Academy Tower of Hanoi</title>
-  <link rel="stylesheet" href="styles.css">
+  <title>Tower of Hanoi · Academy</title>
+  <!-- ?v= makes browsers fetch these files fresh after a UI change (they are also served no-cache). -->
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
   <main>
-    <h1>Academy Tower of Hanoi</h1>
+    <header class="page-head">
+      <p class="eyebrow">Academy · Week 5</p>
+      <h1>Tower of Hanoi</h1>
+    </header>
 
-    <section class="about" aria-labelledby="about-title">
-      <h2 id="about-title">How to play</h2>
-      <p>Tower of Hanoi is a classic puzzle: three pegs and a tower of discs stacked from largest to smallest.</p>
-      <dl class="rules">
-        <dt>Goal</dt>
-        <dd>Move the whole tower from peg <strong>A</strong> to peg <strong>C</strong>.</dd>
-        <dt>Rules</dt>
-        <dd>Move one disc at a time, and only the top disc of a peg. Never put a larger disc on a smaller one.</dd>
-        <dt>Moves</dt>
-        <dd>You have 10 moves. The shortest solution takes 7.</dd>
-        <dt>Score</dt>
-        <dd>10 points for solving it, plus a 5-point bonus for solving it in 7 moves.</dd>
-        <dt>Controls</dt>
-        <dd>Drag the top disc onto another peg, or click a peg and then the peg to move to, or use the move buttons.</dd>
-      </dl>
-    </section>
+    <details class="card about" open>
+      <summary>How to play</summary>
+      <ul class="rules">
+        <li><strong>Goal</strong> Move all three discs from peg A to peg C.</li>
+        <li><strong>Rules</strong> Move one disc at a time, only from the top of a peg, and never put a larger disc on a smaller one.</li>
+        <li><strong>Moves</strong> You have 10. The shortest solution takes 7.</li>
+        <li><strong>Score</strong> 10 points for solving it, plus 5 more for doing it in 7 moves.</li>
+        <li><strong>Controls</strong> Drag the top disc to another peg, or click a peg and then where it should go, or use the buttons.</li>
+      </ul>
+    </details>
 
-    <section class="controls" aria-label="Game">
+    <section class="toolbar" aria-label="Game">
       <button id="new-game" type="button" class="primary">New game</button>
-      <label class="game-id" title="Keep this ID to come back to this game later (Resume a saved game).">Game ID
-        <input id="session-id" readonly placeholder="none yet">
-      </label>
+      <div class="game-id" title="Keep this ID to come back to this game later.">
+        <label for="session-id">Game ID</label>
+        <input id="session-id" readonly placeholder="Start a new game">
+        <button id="copy-id" type="button" class="ghost" aria-label="Copy game ID">Copy</button>
+      </div>
       <details id="resume" class="resume">
         <summary>Resume a saved game</summary>
         <div class="resume-form">
           <input id="load-id" autocomplete="off" spellcheck="false" placeholder="Paste a game ID" aria-label="Game ID to resume">
-          <button id="load-session" type="button">Load</button>
+          <button id="load-session" type="button" class="primary">Load</button>
         </div>
       </details>
     </section>
 
-    <section class="play" aria-label="Board">
+    <section class="card game" aria-label="Board">
+      <div class="game-head">
+        <dl id="state" class="stats">
+          <div class="stat"><dt>Moves left</dt><dd data-field="movesRemaining">-</dd></div>
+          <div class="stat"><dt>Score</dt><dd data-field="score">-</dd></div>
+          <div class="stat"><dt>Status</dt><dd data-field="status" class="pill">-</dd></div>
+        </dl>
+        <button id="hint" type="button">Hint</button>
+      </div>
+
       <div class="board-wrap">
         <div id="board" class="board" aria-label="Pegs"></div>
         <p id="busy" class="busy" hidden>Saving…</p>
       </div>
 
       <div class="moves" aria-label="Move buttons">
-        <button data-move="A-B" type="button">A &rarr; B</button>
-        <button data-move="B-A" type="button">B &rarr; A</button>
-        <button data-move="C-A" type="button">C &rarr; A</button>
-        <button data-move="A-C" type="button">A &rarr; C</button>
-        <button data-move="B-C" type="button">B &rarr; C</button>
-        <button data-move="C-B" type="button">C &rarr; B</button>
+        <button data-move="A-B" type="button">A → B</button>
+        <button data-move="B-A" type="button">B → A</button>
+        <button data-move="C-A" type="button">C → A</button>
+        <button data-move="A-C" type="button">A → C</button>
+        <button data-move="B-C" type="button">B → C</button>
+        <button data-move="C-B" type="button">C → B</button>
       </div>
-
-      <dl id="state" class="status-bar">
-        <div><dt>Moves left</dt><dd data-field="movesRemaining">-</dd></div>
-        <div><dt>Score</dt><dd data-field="score">-</dd></div>
-        <div><dt>Status</dt><dd data-field="status">-</dd></div>
-      </dl>
 
       <div class="messages">
         <p id="result" class="result" role="status" hidden></p>
         <p id="error" class="error" role="alert" hidden></p>
-        <div class="hint-row">
-          <button id="hint" type="button">Hint</button>
-          <p id="hint-result" class="hint" hidden></p>
-        </div>
+        <p id="hint-result" class="hint" hidden></p>
       </div>
     </section>
 
     <details class="dev">
       <summary>Developer tools</summary>
-      <p class="help">The browser only requests moves; the .NET API decides and stores the outcome.</p>
-      <dl class="dev-state">
-        <dt>Stored pegs</dt><dd data-field="pegs">-</dd>
-      </dl>
-      <label class="fail"><input id="fail-next" type="checkbox"> Fail next save: the server rejects the next
+      <p>The browser only requests moves; the .NET API decides and stores the outcome.</p>
+      <p>Stored pegs: <code data-field="pegs">-</code></p>
+      <label class="fail"><input id="fail-next" type="checkbox"> Fail next save: the server answers the next
         move with 500 SAVE_FAILED (training hook for tracing a request ID; needs TRAINING_FAILURES=1)</label>
     </details>
   </main>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=3"></script>
 </body>
 </html>

@@ -12,7 +12,7 @@ when solved in the shortest 7 moves.
 | Control | What it does |
 |---|---|
 | **New game** | Creates a **new** session (a new ID). Earlier sessions stay stored |
-| **Game ID** (read-only) | The current session's ID, so you can copy it and come back later |
+| **Game ID** (read-only) + **Copy** | The current session's ID, so you can copy it and come back later |
 | **Resume a saved game** | Paste a game ID and press **Load** (or Enter) to load any stored session |
 | **Drag the top disc** onto another peg | Requests that move |
 | **Click a peg, then another peg** | Requests that move. Clicking the same peg again cancels |
