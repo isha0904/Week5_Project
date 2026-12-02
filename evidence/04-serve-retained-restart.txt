@@ -1,0 +1,35 @@
+$ python3 "$W5_PACKAGE/run.py" serve --source project --workspace .tmp/serve-retained --hint-mode success --port 5065
+migrate: Applied migrations: 20261010222958_InitialSessions / Database: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\serve-retained\data\game.db
+
+$ curl -si -X POST -H "Content-Type: application/json" -d {"boardId":"reference"} /api/sessions
+{"sessionId":"d407900d67fb46cf8c57c308ed7e3571","boardId":"reference","state":{"pegs":{"A":[3,2,1],"B":[],"C":[]},"movesRemaining":10,"score":0,"status":"playing"},"id":"d407900d67fb46cf8c57c308ed7e3571"}
+$ curl -s -X POST -d {"type":"move","from":"A","to":"C"} /api/sessions/d407900d67fb46cf8c57c308ed7e3571/actions
+{"sessionId":"d407900d67fb46cf8c57c308ed7e3571","boardId":"reference","state":{"pegs":{"A":[3,2],"B":[],"C":[1]},"movesRemaining":9,"score":0,"status":"playing"},"id":"d407900d67fb46cf8c57c308ed7e3571"}
+$ curl -s -X POST -d {"type":"move","from":"A","to":"B"} /api/sessions/d407900d67fb46cf8c57c308ed7e3571/actions
+{"sessionId":"d407900d67fb46cf8c57c308ed7e3571","boardId":"reference","state":{"pegs":{"A":[3],"B":[2],"C":[1]},"movesRemaining":8,"score":0,"status":"playing"},"id":"d407900d67fb46cf8c57c308ed7e3571"}
+$ curl -s -X POST -d {"type":"move","from":"C","to":"B"} /api/sessions/d407900d67fb46cf8c57c308ed7e3571/actions
+{"sessionId":"d407900d67fb46cf8c57c308ed7e3571","boardId":"reference","state":{"pegs":{"A":[3],"B":[2,1],"C":[]},"movesRemaining":7,"score":0,"status":"playing"},"id":"d407900d67fb46cf8c57c308ed7e3571"}
+
+GET before stop: {"sessionId":"d407900d67fb46cf8c57c308ed7e3571","boardId":"reference","state":{"pegs":{"A":[3],"B":[2,1],"C":[]},"movesRemaining":7,"score":0,"status":"playing"},"id":"d407900d67fb46cf8c57c308ed7e3571"}
+
+--- stop serve (process tree), then run the same serve command again ---
+migrate: No pending migrations. Applied: 20261010222958_InitialSessions / Database: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\serve-retained\data\game.db
+api: http://127.0.0.1:5065 (database C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\serve-retained\data\game.db)
+Reusing retained database C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\serve-retained\data\game.db
+Open http://127.0.0.1:5065/ in the browser (hint mode success; TRAINING_FAILURES=1).
+
+GET after restart: {"sessionId":"d407900d67fb46cf8c57c308ed7e3571","boardId":"reference","state":{"pegs":{"A":[3],"B":[2,1],"C":[]},"movesRemaining":7,"score":0,"status":"playing"},"id":"d407900d67fb46cf8c57c308ed7e3571"}
+  ok   sessionId: d407900d67fb46cf8c57c308ed7e3571
+  ok   boardId: reference
+  ok   id: d407900d67fb46cf8c57c308ed7e3571
+  ok   state.pegs: {"A": [3], "B": [2, 1], "C": []}
+  ok   state.movesRemaining: 7
+  ok   state.score: 0
+  ok   state.status: "playing"
+PASS retained restart: every field equal
+
+--- New game is a NEW session; the original is still stored ---
+New game: {"sessionId":"97d9e19c79194515bc45186d347660e7","boardId":"reference","state":{"pegs":{"A":[3,2,1],"B":[],"C":[]},"movesRemaining":10,"score":0,"status":"playing"},"id":"97d9e19c79194515bc45186d347660e7"}
+GET original again: {"sessionId":"d407900d67fb46cf8c57c308ed7e3571","boardId":"reference","state":{"pegs":{"A":[3],"B":[2,1],"C":[]},"movesRemaining":7,"score":0,"status":"playing"},"id":"d407900d67fb46cf8c57c308ed7e3571"}
+
+database kept: game.db 24576 bytes game.db-shm 32768 bytes game.db-wal 8272 bytes 

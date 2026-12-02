@@ -1,0 +1,272 @@
+Release evidence (LOCAL RECONCILE, local-archive images: Podman is not installed on this machine)
+
+$ python3 "$W5_PACKAGE/release.py" init --workspace .tmp/release
+source:        C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\source (commit 494aadd27ceb7ead49f39455c1cf0a6676944fe1)
+configuration: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\configuration (commit 0a675a0b4b0b8efc624ab342f2e9cc5e64704404)
+image kind:    local-archive
+
+# replace the supplied treasure-hunt source with the Hanoi adapter commit e704482 (known-good candidate)
+ed8f45e Hanoi adapter (Week5_Project e704482): known-good baseline
+494aadd Known-good integrated checkpoint
+ web/src/client.ts                | 103 ++++++++++++++++++++
+ web/tsconfig.json                |  17 ++++
+ 37 files changed, 1270 insertions(+), 516 deletions(-)
+
+$ python3 "$W5_PACKAGE/release.py" pipeline --workspace .tmp/release
+stage tests: run.py test --source C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\source
+source: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\source
+build: dotnet build C:\Users\5858vb\AppData\Local\Temp\w5b-9cybkaju\src\Academy.slnx -c Release (log: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\p-ed8f45e59074.partial\t\build.log)
+migrate: Applied migrations: 20261010222958_InitialSessions / Database: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\p-ed8f45e59074.partial\t\data\game.db
+hint server: simulated model mode 'success' on port 53022
+api: http://127.0.0.1:53021 (database C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\p-ed8f45e59074.partial\t\data\game.db)
+tests: dotnet Tests/bin/Release/net10.0/Tests.dll
+Testing http://127.0.0.1:53021
+  ok   create returns 201
+  ok   created state equals F01
+  ok   A->C state equals F02
+  ok   A->C puts disc 1 on C
+  ok   A->C leaves nine moves
+  ok   subsequent GET equals the confirmed envelope
+  ok   disc 2 onto disc 1 returns 409
+  ok   disc 2 onto disc 1: code ILLEGAL_ACTION
+  ok   disc 2 onto disc 1: non-empty requestId
+  ok   GET after the larger-on-smaller move equals the confirmed envelope
+  ok   move from empty peg B returns 409
+  ok   move from empty peg B: code ILLEGAL_ACTION
+  ok   move from empty peg B: non-empty requestId
+  ok   GET after the empty-peg move equals the confirmed envelope
+  ok   malformed JSON returns 400
+  ok   malformed JSON: code INVALID_REQUEST
+  ok   malformed JSON: non-empty requestId
+  ok   GET after malformed JSON equals the confirmed envelope
+  ok   unknown peg 'D' returns 400
+  ok   unknown peg: code INVALID_REQUEST
+  ok   unknown peg: non-empty requestId
+  ok   GET after the unknown peg is unchanged
+  ok   treasure-hunt direction body returns 400
+  ok   treasure-hunt direction body: code INVALID_REQUEST
+  ok   treasure-hunt direction body: non-empty requestId
+  ok   GET after the direction body is unchanged
+  ok   after-write failure returns 500
+  ok   after-write failure: code SAVE_FAILED
+  ok   after-write failure: non-empty requestId
+  ok   GET after SAVE_FAILED keeps every confirmed field
+  ok   7-move line: status won
+  ok   7-move line: score 15 (optimal bonus)
+  ok   7-move line: all discs on C
+  ok   move after the win returns 409
+  ok   move after the win: code GAME_COMPLETE
+  ok   move after the win: non-empty requestId
+  ok   GET after the completed-game move is unchanged
+PASS HTTP integration tests (session c607212a5cc94b9f8a35092938ef4494)
+tests exit 0
+PASS run.py test (workspace C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\p-ed8f45e59074.partial\t)
+stage publish: dotnet publish Api/Api.csproj -c Release
+stage image: LOCAL ARCHIVE local-archive/academy-w5-api:known-good-ed8f45e59074 (no container engine available)
+PASS pipeline for source commit ed8f45e5907419afad02c15e444870dddc20abcc
+image:   local-archive/academy-w5-api:known-good-ed8f45e59074
+imageId: sha256:e1973eb5edcb9d936feb56a2cd571c998e6380a2edba9d27ca61fe96f3409423
+result:  C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\pipeline-ed8f45e5907419afad02c15e444870dddc20abcc\result.json
+exit 0
+
+$ python3 "$W5_PACKAGE/release.py" select --workspace .tmp/release --image local-archive/academy-w5-api:known-good-ed8f45e59074
+configuration commit c9121d86e206153463d1c9d01f2ea85f4078b397 selects local-archive/academy-w5-api:known-good-ed8f45e59074 (source commit ed8f45e5907419afad02c15e444870dddc20abcc)
+Selection alone does not deploy it: run release.py sync.
+exit 0
+
+$ python3 "$W5_PACKAGE/release.py" sync --workspace .tmp/release
+init step: Applied migrations: 20261010222958_InitialSessions / Database: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\retained-data\game.db
+LOCAL RECONCILE (not Argo CD): Recreate on this machine
+configuration revision c9121d86e206153463d1c9d01f2ea85f4078b397; image local-archive/academy-w5-api:known-good-ed8f45e59074
+runtime image ID sha256:e1973eb5edcb9d936feb56a2cd571c998e6380a2edba9d27ca61fe96f3409423; ready True; health release known-good
+deployment record: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\deployments\deployment-001.json
+health release: known-good
+  ok   create 201
+  FAIL East 200, x=1, five moves
+  FAIL GET agrees with East
+  FAIL hint 200, legal direction (None, source fallback)
+  FAIL hint did not change state
+FAIL functional check through http://127.0.0.1:53015 (record C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\checks\check-001.json)
+exit 1  (supplied check is treasure-hunt only; expected to FAIL for Hanoi)
+
+$ python tools/hanoi.py release-check --workspace .tmp/release
+health release: known-good
+  ok   create 201
+  ok   A->C 200, C[1], nine moves
+  ok   GET agrees with A->C
+  ok   hint 200, legal move (A->B, source fallback)
+  ok   hint did not change state
+PASS Hanoi functional check through http://127.0.0.1:53015 (record C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\checks\hanoi-check-001.json)
+(SELF-AUTHORED Hanoi check (replaces a supplied treasure-hunt check; not a supplied gate))
+exit 0
+
+# copy owned source/test changes (Week5_Project 91c63f7: gaps 1-3) into the release source
+$ git -C .tmp/release/source diff --stat
+warning: in the working copy of 'Api/Program.cs', LF will be replaced by CRLF the next time Git touches it
+ Api/Program.cs                   |   2 +-
+ Api/wwwroot/app.js               | 116 +++++++++++++--
+ Api/wwwroot/index.html           |   1 +
+ Api/wwwroot/styles.css           |   3 +
+ browser-tests/completed-game.mjs |  64 +++++++++
+ browser-tests/hanoi-rehearse.mjs |  51 +++++++
+ browser-tests/illegal-move.mjs   |  49 +++++++
+ browser-tests/reload-session.mjs |  52 +++++++
+ browser-tests/support.mjs        |  73 ++++++++++
+ tools/hanoi.py                   | 296 +++++++++++++++++++++++++++++++++++++++
+ web/src/app.ts                   | 110 ++++++++++++++-
+ 11 files changed, 801 insertions(+), 16 deletions(-)
+
+$ git -C .tmp/release/source diff -- Api/Program.cs
+2fc5cb0 Gaps 1-3: completion, plain-language rejection, reload recovery (Week5_Project 91c63f7); release label candidate
+
+$ python3 "$W5_PACKAGE/release.py" pipeline --workspace .tmp/release
+stage tests: run.py test --source C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\source
+source: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\source
+build: dotnet build C:\Users\5858vb\AppData\Local\Temp\w5b-97ahgve3\src\Academy.slnx -c Release (log: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\p-2fc5cb04e587.partial\t\build.log)
+migrate: Applied migrations: 20261010222958_InitialSessions / Database: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\p-2fc5cb04e587.partial\t\data\game.db
+hint server: simulated model mode 'success' on port 60464
+api: http://127.0.0.1:60463 (database C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\p-2fc5cb04e587.partial\t\data\game.db)
+tests: dotnet Tests/bin/Release/net10.0/Tests.dll
+Testing http://127.0.0.1:60463
+  ok   create returns 201
+  ok   created state equals F01
+  ok   A->C state equals F02
+  ok   A->C puts disc 1 on C
+  ok   A->C leaves nine moves
+  ok   subsequent GET equals the confirmed envelope
+  ok   disc 2 onto disc 1 returns 409
+  ok   disc 2 onto disc 1: code ILLEGAL_ACTION
+  ok   disc 2 onto disc 1: non-empty requestId
+  ok   GET after the larger-on-smaller move equals the confirmed envelope
+  ok   move from empty peg B returns 409
+  ok   move from empty peg B: code ILLEGAL_ACTION
+  ok   move from empty peg B: non-empty requestId
+  ok   GET after the empty-peg move equals the confirmed envelope
+  ok   malformed JSON returns 400
+  ok   malformed JSON: code INVALID_REQUEST
+  ok   malformed JSON: non-empty requestId
+  ok   GET after malformed JSON equals the confirmed envelope
+  ok   unknown peg 'D' returns 400
+  ok   unknown peg: code INVALID_REQUEST
+  ok   unknown peg: non-empty requestId
+  ok   GET after the unknown peg is unchanged
+  ok   treasure-hunt direction body returns 400
+  ok   treasure-hunt direction body: code INVALID_REQUEST
+  ok   treasure-hunt direction body: non-empty requestId
+  ok   GET after the direction body is unchanged
+  ok   after-write failure returns 500
+  ok   after-write failure: code SAVE_FAILED
+  ok   after-write failure: non-empty requestId
+  ok   GET after SAVE_FAILED keeps every confirmed field
+  ok   7-move line: status won
+  ok   7-move line: score 15 (optimal bonus)
+  ok   7-move line: all discs on C
+  ok   move after the win returns 409
+  ok   move after the win: code GAME_COMPLETE
+  ok   move after the win: non-empty requestId
+  ok   GET after the completed-game move is unchanged
+PASS HTTP integration tests (session 4c689396c51348458f69af54ec18dafb)
+tests exit 0
+PASS run.py test (workspace C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\p-2fc5cb04e587.partial\t)
+stage publish: dotnet publish Api/Api.csproj -c Release
+stage image: LOCAL ARCHIVE local-archive/academy-w5-api:candidate-2fc5cb04e587 (no container engine available)
+PASS pipeline for source commit 2fc5cb04e587b2bf7548e6e61e54531be6f5818b
+image:   local-archive/academy-w5-api:candidate-2fc5cb04e587
+imageId: sha256:772b23c5a9dd178ca5e6f9a2f9880ddc277a2d65c5745f71b9c5d200fb45f332
+result:  C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\pipeline-2fc5cb04e587b2bf7548e6e61e54531be6f5818b\result.json
+exit 0
+
+################ Deploy candidate
+$ python3 "$W5_PACKAGE/release.py" select --workspace .tmp/release --image local-archive/academy-w5-api:candidate-2fc5cb04e587
+configuration commit 9dc636cf5aec90a63012cffc04aa28418ef594d0 selects local-archive/academy-w5-api:candidate-2fc5cb04e587 (source commit 2fc5cb04e587b2bf7548e6e61e54531be6f5818b)
+Selection alone does not deploy it: run release.py sync.
+exit 0
+$ python3 "$W5_PACKAGE/release.py" sync --workspace .tmp/release
+init step: No pending migrations. Applied: 20261010222958_InitialSessions / Database: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\retained-data\game.db
+LOCAL RECONCILE (not Argo CD): Recreate on this machine
+configuration revision 9dc636cf5aec90a63012cffc04aa28418ef594d0; image local-archive/academy-w5-api:candidate-2fc5cb04e587
+runtime image ID sha256:772b23c5a9dd178ca5e6f9a2f9880ddc277a2d65c5745f71b9c5d200fb45f332; ready True; health release candidate
+deployment record: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\deployments\deployment-002.json
+health release: candidate
+FAIL functional check through http://127.0.0.1:53015 (record C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\checks\check-002.json)
+exit 1  (built-in check: treasure-hunt only)
+$ python tools/hanoi.py release-check --workspace .tmp/release
+health release: candidate
+  ok   prior session 95ea45a5bf384198978252e99b84a489 equals the retained envelope
+  ok   create 201
+  ok   A->C 200, C[1], nine moves
+  ok   GET agrees with A->C
+  ok   hint 200, legal move (A->B, source fallback)
+  ok   hint did not change state
+PASS Hanoi functional check through http://127.0.0.1:53015 (record C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\checks\hanoi-check-002.json)
+(SELF-AUTHORED Hanoi check (replaces a supplied treasure-hunt check; not a supplied gate))
+exit 0
+
+################ Restore known-good (retained database kept)
+$ python3 "$W5_PACKAGE/release.py" select --workspace .tmp/release --image local-archive/academy-w5-api:known-good-ed8f45e59074
+configuration commit bb0003ed539cb82df8ae0512a76a264858c6550b selects local-archive/academy-w5-api:known-good-ed8f45e59074 (source commit ed8f45e5907419afad02c15e444870dddc20abcc)
+Selection alone does not deploy it: run release.py sync.
+exit 0
+$ python3 "$W5_PACKAGE/release.py" sync --workspace .tmp/release
+init step: No pending migrations. Applied: 20261010222958_InitialSessions / Database: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\retained-data\game.db
+LOCAL RECONCILE (not Argo CD): Recreate on this machine
+configuration revision bb0003ed539cb82df8ae0512a76a264858c6550b; image local-archive/academy-w5-api:known-good-ed8f45e59074
+runtime image ID sha256:e1973eb5edcb9d936feb56a2cd571c998e6380a2edba9d27ca61fe96f3409423; ready True; health release known-good
+deployment record: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\deployments\deployment-003.json
+health release: known-good
+FAIL functional check through http://127.0.0.1:53015 (record C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\checks\check-003.json)
+exit 1  (built-in check: treasure-hunt only)
+$ python tools/hanoi.py release-check --workspace .tmp/release
+health release: known-good
+  ok   prior session 95ea45a5bf384198978252e99b84a489 equals the retained envelope
+  ok   create 201
+  ok   A->C 200, C[1], nine moves
+  ok   GET agrees with A->C
+  ok   hint 200, legal move (A->B, source fallback)
+  ok   hint did not change state
+PASS Hanoi functional check through http://127.0.0.1:53015 (record C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\checks\hanoi-check-003.json)
+(SELF-AUTHORED Hanoi check (replaces a supplied treasure-hunt check; not a supplied gate))
+exit 0
+
+$ python3 "$W5_PACKAGE/release.py" check --workspace .tmp/release   (supplied, for the record)
+  FAIL hint did not change state
+FAIL functional check through http://127.0.0.1:53015 (record C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\checks\check-004.json)
+
+################ Final release choice: candidate (re-selected after the recovery rehearsal)
+$ python3 "$W5_PACKAGE/release.py" select --workspace .tmp/release --image local-archive/academy-w5-api:candidate-2fc5cb04e587
+configuration commit 31b66b048b867de346e38ae674c818689de6b673 selects local-archive/academy-w5-api:candidate-2fc5cb04e587 (source commit 2fc5cb04e587b2bf7548e6e61e54531be6f5818b)
+Selection alone does not deploy it: run release.py sync.
+exit 0
+$ python3 "$W5_PACKAGE/release.py" sync --workspace .tmp/release
+init step: No pending migrations. Applied: 20261010222958_InitialSessions / Database: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\retained-data\game.db
+LOCAL RECONCILE (not Argo CD): Recreate on this machine
+configuration revision 31b66b048b867de346e38ae674c818689de6b673; image local-archive/academy-w5-api:candidate-2fc5cb04e587
+runtime image ID sha256:772b23c5a9dd178ca5e6f9a2f9880ddc277a2d65c5745f71b9c5d200fb45f332; ready True; health release candidate
+deployment record: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\deployments\deployment-004.json
+health release: candidate
+FAIL functional check through http://127.0.0.1:53015 (record C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\checks\check-005.json)
+exit 1  (built-in check: treasure-hunt only)
+$ python tools/hanoi.py release-check --workspace .tmp/release
+health release: candidate
+  ok   prior session 95ea45a5bf384198978252e99b84a489 equals the retained envelope
+  ok   create 201
+  ok   A->C 200, C[1], nine moves
+  ok   GET agrees with A->C
+  ok   hint 200, legal move (A->B, source fallback)
+  ok   hint did not change state
+PASS Hanoi functional check through http://127.0.0.1:53015 (record C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release\checks\hanoi-check-004.json)
+(SELF-AUTHORED Hanoi check (replaces a supplied treasure-hunt check; not a supplied gate))
+exit 0
+
+$ git -C .tmp/release/configuration log --oneline
+31b66b0 Select local-archive/academy-w5-api:candidate-2fc5cb04e587
+bb0003e Select local-archive/academy-w5-api:known-good-ed8f45e59074
+9dc636c Select local-archive/academy-w5-api:candidate-2fc5cb04e587
+c9121d8 Select local-archive/academy-w5-api:known-good-ed8f45e59074
+0a675a0 Initial configuration (no image selected)
+$ ls .tmp/release/retained-data
+game.db
+game.db-shm
+game.db-wal
+$ python3 "$W5_PACKAGE/release.py" stop --workspace .tmp/release
+Local runtime stopped. Retained storage was kept (podman volume / retained-data).

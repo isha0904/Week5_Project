@@ -1,7 +1,7 @@
 # P5 project plan: Tower of Hanoi
 
 Team (synthetic IDs, e.g. `p5-team-a`, `learner-01`): ______
-Starting source revision (the Hanoi adapter commit): ______   Known-good image (from a passing result.json built on the adapter commit): ______
+Starting source revision (the Hanoi adapter commit): `e704482` (release source `ed8f45e`)   Known-good image (from a passing result.json built on the adapter commit): `local-archive/academy-w5-api:known-good-ed8f45e59074` (`sha256:e1973eb5…`)
 Alternative-game adapter available from the facilitator? [ ] yes [ ] no (use the reference integration)
 
 **To confirm with the facilitator (Thu 0–30), and record the answer here:**
@@ -193,20 +193,20 @@ How each of the 7 evidence items is shown with this game:
 
 | Learner | Owned code/test/review contribution | Supplied code it builds on | Help received |
 |---|---|---|---|
-| learner-01 | Hanoi adapter (rules, fixtures, hint rules, TS browser); gaps 1–3 and their tests | Supplied routes, storage, migration, hint server structure, run/release scripts | Plan and adapter draft with Claude Code (AI assistant); facilitator: ______ |
+| learner-01 | Hanoi adapter (rules, fixtures, hint rules, TS browser); gaps 1–3 and their tests; self-authored checks `tools/hanoi.py`; review decision: ______ | Supplied routes, storage, migration, hint server structure, run/release scripts | Plan, adapter, checks, gaps and documents drafted with Claude Code (AI assistant), so be ready to explain every part; facilitator: ______ |
 
 ## 8. Milestone log (540 minutes)
 
 | Milestone | Planned end | What it means for Hanoi | Actual | Output path | Renegotiated? |
 |---|---|---|---|---|---|
-| Adapter green and facilitator decision recorded | Before Thu | `run.py test` passes on the Hanoi source; option 1/2/3 recorded at the top. Estimate 5–6 h (7–8 h with your own checks) | | | |
-| Scope from rehearsal | Thu 30 | Section 5 agreed, starting revision recorded | | | |
-| Complete one user flow | Thu 120 | Gap 1: failing run, implement, passing run | | | |
-| Integrate and review | Thu 180 | Swap diffs with a peer or run a labelled simulated review; `run.py test` in a new workspace | | | |
-| Close remaining agreed gaps | Fri 90 | Gaps 2 and 3; rejection evidence; hint modes using the facilitator's or your own Hanoi rehearse | | | |
-| Diagnose and rehearse recovery | Fri 150 | "Fail next save" requestId through the logs and Grafana; retained restart | | | |
-| Release through prepared workflow | Fri 210 | Known-good → candidate → restore. Fully valid only with option 1 | | | |
-| Handover and peer replay | Fri 270 | `handover.md` with the Hanoi API examples; a peer replays it | | | |
+| Adapter green and facilitator decision recorded | Before Thu | `run.py test` passes on the Hanoi source; option 1/2/3 recorded at the top. Estimate 5–6 h (7–8 h with your own checks) | Adapter green 2026-12-01 (`e704482`); option 2 checks built (`tools/hanoi.py`). **Facilitator decision still to record** | `evidence/01-*`, `02-*` | |
+| Scope from rehearsal | Thu 30 | Section 5 agreed, starting revision recorded | Done | this file | |
+| Complete one user flow | Thu 120 | Gap 1: failing run, implement, passing run | Done (`6fe0831`) | `evidence/gap1-*` | |
+| Integrate and review | Thu 180 | Swap diffs with a peer or run a labelled simulated review; `run.py test` in a new workspace | Tests done; **peer review still to do** | `evidence/06-*` (pipeline runs `run.py test`) | |
+| Close remaining agreed gaps | Fri 90 | Gaps 2 and 3; rejection evidence; hint modes using the facilitator's or your own Hanoi rehearse | Done (`69b15ae`, `91c63f7`); hint modes PASS | `evidence/gap2-*`, `gap3-*`, `03-*`, `07-*` | |
+| Diagnose and rehearse recovery | Fri 150 | "Fail next save" requestId through the logs and Grafana; retained restart | Done: `req-847eacca7dcf` (local mock, not Grafana); serve restart PASS | `evidence/04-*`, `05-*` | Grafana → local mock (no Podman) |
+| Release through prepared workflow | Fri 210 | Known-good → candidate → restore. Fully valid only with option 1 | Done (LOCAL RECONCILE): KG → candidate → restore KG → final candidate | `evidence/06-*` | Supplied check → Hanoi check |
+| Handover and peer replay | Fri 270 | `handover.md` with the Hanoi API examples; a peer replays it | Handover written; **peer replay still to do** | `p5/starter/handover.md` | |
 | Demonstrate individually | Fri 330 | Play part of the 7-move line, show a rejection, trace it to unchanged storage | | | |
 | Repair blockers and reflect | Fri 360 | Evidence index, limitations, revisit plan | | | |
 
