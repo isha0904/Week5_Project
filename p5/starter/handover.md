@@ -12,11 +12,18 @@ when solved in the shortest 7 moves.
 | Control | What it does |
 |---|---|
 | **New game** | Creates a **new** session (a new ID). Earlier sessions stay stored |
-| **Session ID** + **Load session** | Loads any stored session by ID |
-| **A → B … C → B** (six buttons) | Moves the top disc. Disabled once the game is won or lost |
-| **Hint** | Advice for the stored state. It never moves a disc |
-| **Fail next save** | Training hook for one request (needs `TRAINING_FAILURES=1`, which `run.py` sets) |
+| **Game ID** (read-only) | The current session's ID, so you can copy it and come back later |
+| **Resume a saved game** | Paste a game ID and press **Load** (or Enter) to load any stored session |
+| **Drag the top disc** onto another peg | Requests that move |
+| **Click a peg, then another peg** | Requests that move. Clicking the same peg again cancels |
+| **A → B … C → B** (2 rows × 3, one column per source peg) | Requests that move (keyboard-friendly) |
+| **Hint** | Advice for the stored state. Highlights the suggested button and target peg, and never moves a disc |
+| **Developer tools** (collapsed) | Shows the stored pegs and the **Fail next save** training hook (the next move returns 500 `SAVE_FAILED`, for request-ID tracing; needs `TRAINING_FAILURES=1`, which `run.py` sets) |
 | Page reload | Reloads the last session from the server (only its ID is kept in `localStorage` key `hanoi.sessionId`) |
+
+Every control only **requests** a move. The disc slides in an arc to its new peg after the server confirms it.
+A rejected move shakes (or, if dragged, slides back) and the reason is shown. Move and Hint buttons are disabled
+once the game is won or lost, and the animation is skipped when the OS asks for reduced motion.
 
 The winning line is A→C, A→B, C→B, A→C, B→A, B→C, A→C.
 
@@ -85,7 +92,7 @@ export PATH="$USERPROFILE/.dotnet:$PATH" DOTNET_ROOT="$USERPROFILE/.dotnet"
 | C# rule parity (xUnit) | `cd project && dotnet test Rules.Tests/Rules.Tests.csproj -c Release` | `Passed: 14`, exit 0 |
 | JS rule parity | `cd project && npm run test:rules` | `pass 16`, exit 0 |
 | Full rehearsal (HTTP + hint + browser + restart) | `python project/tools/hanoi.py rehearse --workspace <new> --hint-mode success` | `PASS Hanoi rehearsal`, exit 0 |
-| Gap browser tests on a fresh stack | `python project/tools/hanoi.py browser-test --workspace <new> browser-tests/completed-game.mjs browser-tests/illegal-move.mjs browser-tests/reload-session.mjs` | `PASS browser tests`, exit 0 |
+| Gap and mouse-control browser tests on a fresh stack | `python project/tools/hanoi.py browser-test --workspace <new> browser-tests/completed-game.mjs browser-tests/illegal-move.mjs browser-tests/reload-session.mjs browser-tests/mouse-controls.mjs` | `PASS browser tests`, exit 0 |
 | A browser test against a running `serve` | `cd project && W5_BROWSER_DIR="$PWD" node browser-tests/completed-game.mjs http://127.0.0.1:5055` | `PASS completed-game test` |
 | Rebuild the browser code after editing `web/src` | `cd project && npm run build:web` | no output, exit 0. **Commit `Api/wwwroot/*.js` too**: the pipeline does not run `tsc` |
 | Regenerate fixtures after a rule change | `python project/tools/make_fixtures.py` | prints F01…F11 |

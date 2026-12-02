@@ -45,7 +45,7 @@ try {
   await page.waitForSelector('#error:not([hidden])', { timeout: 5000 }).catch(() => {});
   const error = await ui.errorText();
   check(error.includes('NOT_FOUND') && error.includes('New game'), `unknown saved session explains what to do ("${error}")`);
-  check((await ui.field('pegs')) === '-', 'unknown saved session shows no game state');
+  check((await ui.shown()).pegs === 'A[] B[] C[]' && (await ui.field('status')) === '-', 'unknown saved session shows no game state');
 } finally {
   await browser.close();
 }

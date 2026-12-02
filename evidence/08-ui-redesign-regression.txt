@@ -1,0 +1,92 @@
+$ python tools/hanoi.py browser-test --workspace <new> browser-tests/mouse-controls.mjs browser-tests/hanoi-rehearse.mjs browser-tests/completed-game.mjs browser-tests/illegal-move.mjs browser-tests/reload-session.mjs   (after UI redesign)
+$ node browser-tests\mouse-controls.mjs http://127.0.0.1:53449
+  ok   browser: drag A->C: server stored A[3,2] C[1], nine moves
+  ok   browser: drag A->C: disc 1 is drawn on peg C
+  ok   browser: illegal drop is explained ("ILLEGAL_ACTION: Disc 2 can't go on disc 1: a larger disc never goes on a smaller one. Nothing moved. (request req-6e3c4a7880bf)")
+  ok   browser: illegal drop: stored state unchanged
+  ok   browser: illegal drop: disc 2 is drawn back on peg A
+  ok   browser: click on A selects it
+  ok   browser: click A then B: server stored A[3] B[2] C[1]
+  ok   browser: click A then B: disc 2 is drawn on peg B
+  ok   browser: clicking the selected peg again cancels the selection
+  ok   browser: cancelled selection sent no move
+  ok   browser: exactly one draggable (top) disc per non-empty peg
+PASS mouse-controls test
+exit 0
+$ node browser-tests\hanoi-rehearse.mjs http://127.0.0.1:53449
+  ok   browser: New game draws A[3,2,1] B[] C[]
+  ok   browser: A->C renders A[3,2] B[] C[1], nine moves, score 0
+  ok   browser: A->C again shows ILLEGAL_ACTION with a request ID (ILLEGAL_ACTION: Disc 2 can't go on disc 1: a larger disc never goes on a smaller one. Nothing moved. (request req-60255f7f14ac))
+  ok   browser: display unchanged after the rejected A->C
+  ok   browser: independent GET unchanged after the rejected A->C
+  ok   browser: hint source model (Hint (model): A -> B - Simulated model: move disc 2 from A to B; shortest route, 6 moves to solve.)
+  ok   browser: hint suggests A -> B from the stored layout
+  ok   browser: hint did not move a disc
+  ok   browser: 7-move line: won with score 15, all discs on C
+  ok   browser: subsequent GET agrees: won, score 15
+  ok   browser: Load session shows the same confirmed state
+PASS browser checks (self-authored Hanoi rehearse)
+exit 0
+$ node browser-tests\completed-game.mjs http://127.0.0.1:53449
+  ok   browser: move buttons enabled while playing
+  ok   browser: no completion message while playing
+  ok   browser: precondition: the 7-move line wins with score 15
+  ok   browser: completion banner visible ("Solved in 7 moves (shortest!): score 15. Start a New game to play again.")
+  ok   browser: move buttons disabled after win
+  ok   browser: move sent to the API after the win is 409 GAME_COMPLETE (409 GAME_COMPLETE req-09c94627a65e)
+  ok   browser: independent GET unchanged after the completed-game move
+  ok   browser: completion banner still shown after Load session
+  ok   browser: move buttons still disabled after Load session
+  ok   browser: New game enables the move buttons again
+  ok   browser: New game clears the completion message
+  ok   browser: precondition: ten moves without solving lose
+  ok   browser: lost banner visible ("Out of moves: 0 of 3 discs on C. Start a New game to try again.")
+  ok   browser: move buttons disabled after a loss
+PASS completed-game test
+exit 0
+$ node browser-tests\illegal-move.mjs http://127.0.0.1:53449
+  ok   browser: precondition: A->C gives A[3,2] B[] C[1]
+  ok   browser: keeps the code and request ID ("ILLEGAL_ACTION: Disc 2 can't go on disc 1: a larger disc never goes on a smaller one. Nothing moved. (request req-fee7d0787469)")
+  ok   browser: error explains which disc (larger on smaller)
+  ok   browser: display unchanged after the larger-on-smaller move
+  ok   browser: independent GET unchanged after the larger-on-smaller move
+  ok   browser: keeps the code and request ID ("ILLEGAL_ACTION: Peg B is empty: there is no disc to move. Nothing moved. (request req-4048fa135029)")
+  ok   browser: error explains the empty peg
+  ok   browser: display unchanged after the empty-peg move
+  ok   browser: independent GET unchanged after the empty-peg move
+  ok   browser: a legal move clears the error
+PASS illegal-move test
+exit 0
+$ node browser-tests\reload-session.mjs http://127.0.0.1:53449
+  ok   browser: precondition: A->C, A->B gives A[3] B[2] C[1], eight moves
+  ok   browser: after reload, pegs match stored state (A[3] B[2] C[1])
+  ok   browser: after reload, every shown field matches
+  ok   browser: after reload, the same session ID is shown
+  ok   browser: independent GET of the shown session ID agrees with the reloaded page
+  ok   browser: browser storage holds only the session ID, never the state ({"hanoi.sessionId":"dcd226029fe34806b9a06541de4f36aa"})
+  ok   browser: unknown saved session explains what to do ("NOT_FOUND: Saved session missing-session was not found on the server. Start a New game. (request req-f1cf05e46eb0)")
+  ok   browser: unknown saved session shows no game state
+PASS reload-session test
+exit 0
+PASS browser tests {'browser-tests/mouse-controls.mjs': 0, 'browser-tests/hanoi-rehearse.mjs': 0, 'browser-tests/completed-game.mjs': 0, 'browser-tests/illegal-move.mjs': 0, 'browser-tests/reload-session.mjs': 0} (workspace C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r5\ui-final)
+exit 0
+
+$ python3 "$W5_PACKAGE/run.py" test --source project --workspace <new>
+PASS HTTP integration tests (session 94e3c63c25e842ab8b96912424e1df8d)
+tests exit 0
+PASS run.py test (workspace C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r5\ui-test)
+exit 0
+
+$ python tools/hanoi.py rehearse --workspace <new> --hint-mode success
+PASS HTTP integration tests (session 4770a1e7ee674e0ca940cec6f66e32bc)
+tests exit 0
+  ok   hint: hint returns 200
+  ok   hint: source is model (mode success)
+  ok   hint: move is permitted from stored A[3,2] C[1]: A->B (forged start would give A->C)
+  ok   hint: requestId present
+  ok   hint: W3.07 envelope: hint.action is a move, explanation 1-160 units
+  ok   hint: hint did not change stored state (GET equals A->C envelope)
+PASS browser checks (self-authored Hanoi rehearse)
+  ok   restart: GET 0d5fcfaaabce471dabbf94fc1454ed04 equals the last confirmed state
+PASS Hanoi rehearsal, hint mode success; summary C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r5\ui-reh/rehearsal.json
+exit 0

@@ -17,7 +17,7 @@ try {
   await page.waitForSelector('.peg');
 
   await ui.click('#new-game');
-  check((await ui.field('pegs')) === 'A[3,2,1] B[] C[]', 'New game shows A[3,2,1] B[] C[]');
+  check((await ui.shown()).pegs === 'A[3,2,1] B[] C[]', 'New game draws A[3,2,1] B[] C[]');
 
   await ui.move('A', 'C');
   const afterFirst = await ui.shown();
@@ -43,7 +43,7 @@ try {
   const final = await ui.stored();
   check(final.status === 'won' && final.score === 15, 'subsequent GET agrees: won, score 15');
 
-  await ui.click('#load-session');
+  await ui.loadCurrent();
   check(same(await ui.shown(), won), 'Load session shows the same confirmed state');
 } finally {
   await browser.close();

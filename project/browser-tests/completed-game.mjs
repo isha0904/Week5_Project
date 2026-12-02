@@ -44,7 +44,7 @@ try {
   check(stored.status === 'won' && same(stored.pegs, { A: [], B: [], C: [3, 2, 1] }) && stored.movesRemaining === 3,
     'independent GET unchanged after the completed-game move');
 
-  await ui.click('#load-session');
+  await ui.loadCurrent();
   check((await resultText()).includes('Solved in 7 moves'), 'completion banner still shown after Load session');
   check(await allDisabled(), 'move buttons still disabled after Load session');
 

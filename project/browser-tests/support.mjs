@@ -40,8 +40,12 @@ export function checker(prefix = 'browser') {
 /** Page helpers for the Hanoi page. Every action waits until the page is idle again. */
 export function hanoiPage(page) {
   const field = (name) => page.locator(`[data-field="${name}"]`).innerText();
+  /** The discs actually drawn on the board, as "A[3,2,1] B[] C[]" (bottom first). */
+  const boardPegs = () => page.evaluate(() => [...document.querySelectorAll('.peg')]
+    .map((peg) => `${peg.dataset.peg}[${[...peg.querySelectorAll('.disc')].map((d) => d.dataset.disc).join(',')}]`)
+    .join(' '));
   const shown = async () => ({
-    pegs: await field('pegs'), moves: await field('movesRemaining'),
+    pegs: await boardPegs(), moves: await field('movesRemaining'),
     score: await field('score'), status: await field('status'),
   });
   const idle = () => page.waitForSelector('#busy', { state: 'hidden' });
@@ -64,7 +68,30 @@ export function hanoiPage(page) {
     return { status: response.status, body: await response.json() };
   }, [from, to]);
   const errorText = async () => ((await page.locator('#error').isVisible()) ? page.locator('#error').innerText() : '');
-  return { field, shown, idle, click, move, stored, directMove, errorText };
+  /** "Resume a saved game" with the current game ID: a fresh GET of the stored session. */
+  const loadCurrent = async () => {
+    const id = await page.locator('#session-id').inputValue();
+    if ((await page.locator('#resume').getAttribute('open')) === null) await page.click('#resume summary');
+    await page.fill('#load-id', id);
+    await click('#load-session');
+  };
+  /** Waits until no disc is still animating, so positions can be measured. */
+  const settled = () => page.waitForFunction(() =>
+    [...document.querySelectorAll('.disc')].every((d) => d.getAnimations().every((a) => a.playState !== 'running')));
+  /** Drags the top disc of `from` onto peg `to` with the mouse. */
+  const dragDisc = async (from, to) => {
+    await settled();
+    const disc = page.locator(`.peg[data-peg="${from}"] .disc.top`);
+    const source = await disc.boundingBox();
+    const target = await page.locator(`.peg[data-peg="${to}"] .stack`).boundingBox();
+    await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 3, { steps: 12 });
+    await page.mouse.up();
+    await idle();
+    await settled();
+  };
+  return { field, boardPegs, shown, idle, click, move, stored, directMove, errorText, loadCurrent, settled, dragDisc };
 }
 
 /** The shortest solution from the start. */

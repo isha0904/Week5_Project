@@ -9,40 +9,78 @@
 <body>
   <main>
     <h1>Academy Tower of Hanoi</h1>
-    <p class="lead">Move the tower from A to C. Only the top disc moves, and a larger disc never goes on a
-      smaller one. The browser requests moves; the .NET API decides and stores the outcome.</p>
 
-    <section class="controls" aria-label="Session">
-      <button id="new-game" type="button">New game</button>
-      <label>Session ID <input id="session-id" autocomplete="off" spellcheck="false" size="34"></label>
-      <button id="load-session" type="button">Load session</button>
+    <section class="about" aria-labelledby="about-title">
+      <h2 id="about-title">How to play</h2>
+      <p>Tower of Hanoi is a classic puzzle: three pegs and a tower of discs stacked from largest to smallest.</p>
+      <dl class="rules">
+        <dt>Goal</dt>
+        <dd>Move the whole tower from peg <strong>A</strong> to peg <strong>C</strong>.</dd>
+        <dt>Rules</dt>
+        <dd>Move one disc at a time, and only the top disc of a peg. Never put a larger disc on a smaller one.</dd>
+        <dt>Moves</dt>
+        <dd>You have 10 moves. The shortest solution takes 7.</dd>
+        <dt>Score</dt>
+        <dd>10 points for solving it, plus a 5-point bonus for solving it in 7 moves.</dd>
+        <dt>Controls</dt>
+        <dd>Drag the top disc onto another peg, or click a peg and then the peg to move to, or use the move buttons.</dd>
+      </dl>
     </section>
 
-    <section class="play">
-      <div id="board" class="board" aria-label="Pegs"></div>
-      <div class="side">
-        <p id="result" class="result" role="status" hidden></p>
-        <div class="moves" aria-label="Moves">
-          <button data-move="A-B" type="button">A &rarr; B</button>
-          <button data-move="A-C" type="button">A &rarr; C</button>
-          <button data-move="B-A" type="button">B &rarr; A</button>
-          <button data-move="B-C" type="button">B &rarr; C</button>
-          <button data-move="C-A" type="button">C &rarr; A</button>
-          <button data-move="C-B" type="button">C &rarr; B</button>
+    <section class="controls" aria-label="Game">
+      <button id="new-game" type="button" class="primary">New game</button>
+      <label class="game-id" title="Keep this ID to come back to this game later (Resume a saved game).">Game ID
+        <input id="session-id" readonly placeholder="none yet">
+      </label>
+      <details id="resume" class="resume">
+        <summary>Resume a saved game</summary>
+        <div class="resume-form">
+          <input id="load-id" autocomplete="off" spellcheck="false" placeholder="Paste a game ID" aria-label="Game ID to resume">
+          <button id="load-session" type="button">Load</button>
         </div>
-        <button id="hint" type="button">Hint</button>
-        <p id="hint-result" class="hint" hidden></p>
-        <label class="fail"><input id="fail-next" type="checkbox"> Fail next save (needs TRAINING_FAILURES=1)</label>
-        <dl id="state" class="state">
-          <dt>Pegs</dt><dd data-field="pegs">-</dd>
-          <dt>Moves remaining</dt><dd data-field="movesRemaining">-</dd>
-          <dt>Score</dt><dd data-field="score">-</dd>
-          <dt>Status</dt><dd data-field="status">-</dd>
-        </dl>
-        <p id="busy" class="busy" hidden>Waiting for the server...</p>
+      </details>
+    </section>
+
+    <section class="play" aria-label="Board">
+      <div class="board-wrap">
+        <div id="board" class="board" aria-label="Pegs"></div>
+        <p id="busy" class="busy" hidden>Saving…</p>
+      </div>
+
+      <div class="moves" aria-label="Move buttons">
+        <button data-move="A-B" type="button">A &rarr; B</button>
+        <button data-move="B-A" type="button">B &rarr; A</button>
+        <button data-move="C-A" type="button">C &rarr; A</button>
+        <button data-move="A-C" type="button">A &rarr; C</button>
+        <button data-move="B-C" type="button">B &rarr; C</button>
+        <button data-move="C-B" type="button">C &rarr; B</button>
+      </div>
+
+      <dl id="state" class="status-bar">
+        <div><dt>Moves left</dt><dd data-field="movesRemaining">-</dd></div>
+        <div><dt>Score</dt><dd data-field="score">-</dd></div>
+        <div><dt>Status</dt><dd data-field="status">-</dd></div>
+      </dl>
+
+      <div class="messages">
+        <p id="result" class="result" role="status" hidden></p>
         <p id="error" class="error" role="alert" hidden></p>
+        <div class="hint-row">
+          <button id="hint" type="button">Hint</button>
+          <p id="hint-result" class="hint" hidden></p>
+        </div>
       </div>
     </section>
+
+    <details class="dev">
+      <summary>Developer tools</summary>
+      <p class="help">The browser only requests moves; the .NET API decides and stores the outcome.</p>
+      <dl class="dev-state">
+        <dt>Stored pegs</dt><dd data-field="pegs">-</dd>
+      </dl>
+      <label class="fail"><input id="fail-next" type="checkbox"> Fail next save: the server rejects the next
+        move with 500 SAVE_FAILED (training hook for tracing a request ID; needs TRAINING_FAILURES=1)</label>
+    </details>
   </main>
   <script type="module" src="app.js"></script>
 </body>
