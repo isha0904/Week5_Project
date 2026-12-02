@@ -60,7 +60,12 @@ app.Use(async (context, next) =>
 app.UseErrorMapping();
 app.UseRequestGate();
 app.UseDefaultFiles();
-app.UseStaticFiles();
+// Browser files must be revalidated on every load (ETag -> 304 when unchanged), so a new release's
+// page is never hidden behind a heuristically cached old copy.
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = static file => file.Context.Response.Headers.CacheControl = "no-cache",
+});
 
 app.MapHealth();
 Routes.Map(app);
