@@ -1,0 +1,281 @@
+Release on Podman (real images; sync = LOCAL RECONCILE via a Podman pod, not Argo CD). Known-good = Week5_Project fb78193 (PR #1), candidate = 526a6b8 (levels + audio).
+
+################ init (Podman engine) and known-good baseline
+$ python3 "$W5_PACKAGE/release.py" init 
+source:        C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\source (commit d687cd2738b63a5f3b278f056c6174cd94db182b)
+configuration: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\configuration (commit 5e2c8a7d6f12ffaa395c3eead58ce92c3351a04b)
+image kind:    podman
+exit 0
+$ git -C .tmp/release-podman-2/source diff --cached --stat
+ 45 files changed, 2822 insertions(+), 558 deletions(-)
+a5b3127 Known-good baseline: Week5_Project fb78193 (PR #1: gaps 1-3, responsive UI)
+$ python3 "$W5_PACKAGE/release.py" pipeline 
+stage tests: run.py test --source C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\source
+source: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\source
+build: dotnet build C:\Users\5858vb\AppData\Local\Temp\w5b-yltcz0l2\src\Academy.slnx -c Release (log: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\p-a5b3127494ec.partial\t\build.log)
+migrate: Applied migrations: 20261010222958_InitialSessions / Database: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\p-a5b3127494ec.partial\t\data\game.db
+hint server: simulated model mode 'success' on port 61813
+api: http://127.0.0.1:61812 (database C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\p-a5b3127494ec.partial\t\data\game.db)
+tests: dotnet Tests/bin/Release/net10.0/Tests.dll
+Testing http://127.0.0.1:61812
+  ok   create returns 201
+  ok   created state equals F01
+  ok   A->C state equals F02
+  ok   A->C puts disc 1 on C
+  ok   A->C leaves nine moves
+  ok   subsequent GET equals the confirmed envelope
+  ok   disc 2 onto disc 1 returns 409
+  ok   disc 2 onto disc 1: code ILLEGAL_ACTION
+  ok   disc 2 onto disc 1: non-empty requestId
+  ok   GET after the larger-on-smaller move equals the confirmed envelope
+  ok   move from empty peg B returns 409
+  ok   move from empty peg B: code ILLEGAL_ACTION
+  ok   move from empty peg B: non-empty requestId
+  ok   GET after the empty-peg move equals the confirmed envelope
+  ok   malformed JSON returns 400
+  ok   malformed JSON: code INVALID_REQUEST
+  ok   malformed JSON: non-empty requestId
+  ok   GET after malformed JSON equals the confirmed envelope
+  ok   unknown peg 'D' returns 400
+  ok   unknown peg: code INVALID_REQUEST
+  ok   unknown peg: non-empty requestId
+  ok   GET after the unknown peg is unchanged
+  ok   treasure-hunt direction body returns 400
+  ok   treasure-hunt direction body: code INVALID_REQUEST
+  ok   treasure-hunt direction body: non-empty requestId
+  ok   GET after the direction body is unchanged
+  ok   after-write failure returns 500
+  ok   after-write failure: code SAVE_FAILED
+  ok   after-write failure: non-empty requestId
+  ok   GET after SAVE_FAILED keeps every confirmed field
+  ok   7-move line: status won
+  ok   7-move line: score 15 (optimal bonus)
+  ok   7-move line: all discs on C
+  ok   move after the win returns 409
+  ok   move after the win: code GAME_COMPLETE
+  ok   move after the win: non-empty requestId
+  ok   GET after the completed-game move is unchanged
+PASS HTTP integration tests (session 8d4049d9ea4a4affade932cf871e585f)
+tests exit 0
+PASS run.py test (workspace C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\p-a5b3127494ec.partial\t)
+stage publish: dotnet publish Api/Api.csproj -c Release
+stage image: podman build -t localhost/academy-w5-api:known-good-a5b3127494ec
+PASS pipeline for source commit a5b3127494ecf9562d187549ebda734f08caedfd
+image:   localhost/academy-w5-api:known-good-a5b3127494ec
+imageId: d94b81f3cb65f674602972d6236721a0ed80682f747f544168467ceed3fd1e19
+result:  C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\pipeline-a5b3127494ecf9562d187549ebda734f08caedfd\result.json
+exit 0
+W5_GOOD=localhost/academy-w5-api:known-good-a5b3127494ec
+$ python3 "$W5_PACKAGE/release.py" select --image localhost/academy-w5-api:known-good-a5b3127494ec 
+configuration commit f32540c3304846cd2ded91cbcf9cc032c271ed9c selects localhost/academy-w5-api:known-good-a5b3127494ec (source commit a5b3127494ecf9562d187549ebda734f08caedfd)
+Selection alone does not deploy it: run release.py sync.
+exit 0
+$ python3 "$W5_PACKAGE/release.py" sync 
+init container: localhost/academy-w5-api:known-good-a5b3127494ec --migrate (volume academy-w5-rel-fcb6925d-data)
+  Applied migrations: 20261010222958_InitialSessions / Database: /data/game.db
+LOCAL RECONCILE (not Argo CD): Recreate on this machine
+configuration revision f32540c3304846cd2ded91cbcf9cc032c271ed9c; image localhost/academy-w5-api:known-good-a5b3127494ec
+runtime image ID d94b81f3cb65f674602972d6236721a0ed80682f747f544168467ceed3fd1e19; ready True; health release known-good
+deployment record: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\deployments\deployment-001.json
+health release: known-good
+  ok   create 201
+  FAIL East 200, x=1, five moves
+  FAIL GET agrees with East
+  FAIL hint 200, legal direction (None, source fallback)
+  FAIL hint did not change state
+FAIL functional check through http://127.0.0.1:61794 (record C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\checks\check-001.json)
+exit 1
+$ python tools/hanoi.py release-check --workspace .tmp/release-podman-2
+health release: known-good
+  ok   create 201
+  ok   A->C 200, C[1], nine moves
+  ok   GET agrees with A->C
+  ok   hint 200, legal move (A->B, source fallback)
+  ok   hint did not change state
+PASS Hanoi functional check through http://127.0.0.1:61794 (record C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\checks\hanoi-check-001.json)
+(SELF-AUTHORED Hanoi check (replaces a supplied treasure-hunt check; not a supplied gate))
+exit 0
+
+################ candidate
+$ git -C .tmp/release-podman-2/source diff --cached --stat
+ 15 files changed, 683 insertions(+), 51 deletions(-)
+2c382c8 Candidate: Week5_Project 526a6b8 (difficulty levels + audio); release label candidate
+$ python3 "$W5_PACKAGE/release.py" pipeline 
+stage tests: run.py test --source C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\source
+source: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\source
+build: dotnet build C:\Users\5858vb\AppData\Local\Temp\w5b-bmp4yemq\src\Academy.slnx -c Release (log: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\p-2c382c812f0f.partial\t\build.log)
+migrate: Applied migrations: 20261010222958_InitialSessions / Database: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\p-2c382c812f0f.partial\t\data\game.db
+hint server: simulated model mode 'success' on port 64092
+api: http://127.0.0.1:64091 (database C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\p-2c382c812f0f.partial\t\data\game.db)
+tests: dotnet Tests/bin/Release/net10.0/Tests.dll
+Testing http://127.0.0.1:64091
+  ok   create returns 201
+  ok   created state equals F01
+  ok   A->C state equals F02
+  ok   A->C puts disc 1 on C
+  ok   A->C leaves nine moves
+  ok   subsequent GET equals the confirmed envelope
+  ok   disc 2 onto disc 1 returns 409
+  ok   disc 2 onto disc 1: code ILLEGAL_ACTION
+  ok   disc 2 onto disc 1: non-empty requestId
+  ok   GET after the larger-on-smaller move equals the confirmed envelope
+  ok   move from empty peg B returns 409
+  ok   move from empty peg B: code ILLEGAL_ACTION
+  ok   move from empty peg B: non-empty requestId
+  ok   GET after the empty-peg move equals the confirmed envelope
+  ok   malformed JSON returns 400
+  ok   malformed JSON: code INVALID_REQUEST
+  ok   malformed JSON: non-empty requestId
+  ok   GET after malformed JSON equals the confirmed envelope
+  ok   unknown peg 'D' returns 400
+  ok   unknown peg: code INVALID_REQUEST
+  ok   unknown peg: non-empty requestId
+  ok   GET after the unknown peg is unchanged
+  ok   treasure-hunt direction body returns 400
+  ok   treasure-hunt direction body: code INVALID_REQUEST
+  ok   treasure-hunt direction body: non-empty requestId
+  ok   GET after the direction body is unchanged
+  ok   after-write failure returns 500
+  ok   after-write failure: code SAVE_FAILED
+  ok   after-write failure: non-empty requestId
+  ok   GET after SAVE_FAILED keeps every confirmed field
+  ok   7-move line: status won
+  ok   7-move line: score 15 (optimal bonus)
+  ok   7-move line: all discs on C
+  ok   move after the win returns 409
+  ok   move after the win: code GAME_COMPLETE
+  ok   move after the win: non-empty requestId
+  ok   GET after the completed-game move is unchanged
+  ok   unknown board returns 404
+  ok   unknown board: code NOT_FOUND
+  ok   unknown board: non-empty requestId
+  ok   create tower-4 returns 201
+  ok   tower-4 starts with A[4,3,2,1] and 20 moves
+  ok   tower-4: all 15 shortest-solution moves accepted
+  ok   tower-4: won with score 30 (20 + 10 bonus)
+  ok   tower-4: hint did not change stored state
+PASS HTTP integration tests (session 750eeda0d24348c0a4e87b79b897b2fa)
+tests exit 0
+PASS run.py test (workspace C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\p-2c382c812f0f.partial\t)
+stage publish: dotnet publish Api/Api.csproj -c Release
+stage image: podman build -t localhost/academy-w5-api:candidate-2c382c812f0f
+PASS pipeline for source commit 2c382c812f0f217e0130031f6af1d005e826cdef
+image:   localhost/academy-w5-api:candidate-2c382c812f0f
+imageId: 200d83bcb6ea4ae45751010b338088bf3b6553be2c0a300b6d0a79a97e5fa531
+result:  C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\pipeline-2c382c812f0f217e0130031f6af1d005e826cdef\result.json
+exit 0
+W5_CANDIDATE=localhost/academy-w5-api:candidate-2c382c812f0f
+$ python3 "$W5_PACKAGE/release.py" select --image localhost/academy-w5-api:candidate-2c382c812f0f 
+configuration commit 2a3d20f7e6e32fa4416ecdfc1230d7b35f2f175c selects localhost/academy-w5-api:candidate-2c382c812f0f (source commit 2c382c812f0f217e0130031f6af1d005e826cdef)
+Selection alone does not deploy it: run release.py sync.
+exit 0
+$ python3 "$W5_PACKAGE/release.py" sync 
+init container: localhost/academy-w5-api:known-good-a5b3127494ec --migrate (volume academy-w5-rel-fcb6925d-data)
+  No pending migrations. Applied: 20261010222958_InitialSessions / Database: /data/game.db
+LOCAL RECONCILE (not Argo CD): Recreate on this machine
+configuration revision 2a3d20f7e6e32fa4416ecdfc1230d7b35f2f175c; image localhost/academy-w5-api:candidate-2c382c812f0f
+runtime image ID 200d83bcb6ea4ae45751010b338088bf3b6553be2c0a300b6d0a79a97e5fa531; ready True; health release candidate
+deployment record: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\deployments\deployment-002.json
+health release: candidate
+  ok   create 201
+  FAIL East 200, x=1, five moves
+  FAIL GET agrees with East
+  FAIL hint 200, legal direction (None, source fallback)
+  FAIL hint did not change state
+FAIL functional check through http://127.0.0.1:61794 (record C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\checks\check-002.json)
+exit 1
+$ python tools/hanoi.py release-check --workspace .tmp/release-podman-2
+health release: candidate
+  ok   prior session 2b0c3e75aa7646e1bd103fc2cde8d557 equals the retained envelope
+  ok   create 201
+  ok   A->C 200, C[1], nine moves
+  ok   GET agrees with A->C
+  ok   hint 200, legal move (A->B, source fallback)
+  ok   hint did not change state
+PASS Hanoi functional check through http://127.0.0.1:61794 (record C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\checks\hanoi-check-002.json)
+(SELF-AUTHORED Hanoi check (replaces a supplied treasure-hunt check; not a supplied gate))
+exit 0
+
+################ restore known-good (retained database kept)
+$ python3 "$W5_PACKAGE/release.py" select --image localhost/academy-w5-api:known-good-a5b3127494ec 
+configuration commit f203a14273273fa60ba985f0940db5b9ead89a04 selects localhost/academy-w5-api:known-good-a5b3127494ec (source commit a5b3127494ecf9562d187549ebda734f08caedfd)
+Selection alone does not deploy it: run release.py sync.
+exit 0
+$ python3 "$W5_PACKAGE/release.py" sync 
+init container: localhost/academy-w5-api:known-good-a5b3127494ec --migrate (volume academy-w5-rel-fcb6925d-data)
+  No pending migrations. Applied: 20261010222958_InitialSessions / Database: /data/game.db
+LOCAL RECONCILE (not Argo CD): Recreate on this machine
+configuration revision f203a14273273fa60ba985f0940db5b9ead89a04; image localhost/academy-w5-api:known-good-a5b3127494ec
+runtime image ID d94b81f3cb65f674602972d6236721a0ed80682f747f544168467ceed3fd1e19; ready True; health release known-good
+deployment record: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\deployments\deployment-003.json
+health release: known-good
+  ok   create 201
+  FAIL East 200, x=1, five moves
+  FAIL GET agrees with East
+  FAIL hint 200, legal direction (None, source fallback)
+  FAIL hint did not change state
+FAIL functional check through http://127.0.0.1:61794 (record C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\checks\check-003.json)
+exit 1
+$ python tools/hanoi.py release-check --workspace .tmp/release-podman-2
+health release: known-good
+  ok   prior session 2b0c3e75aa7646e1bd103fc2cde8d557 equals the retained envelope
+  ok   create 201
+  ok   A->C 200, C[1], nine moves
+  ok   GET agrees with A->C
+  ok   hint 200, legal move (A->B, source fallback)
+  ok   hint did not change state
+PASS Hanoi functional check through http://127.0.0.1:61794 (record C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\checks\hanoi-check-003.json)
+(SELF-AUTHORED Hanoi check (replaces a supplied treasure-hunt check; not a supplied gate))
+exit 0
+
+################ final release choice: candidate
+$ python3 "$W5_PACKAGE/release.py" select --image localhost/academy-w5-api:candidate-2c382c812f0f 
+configuration commit 57b9588fdd9a2bf1c66167b122995b6c3aae8dfd selects localhost/academy-w5-api:candidate-2c382c812f0f (source commit 2c382c812f0f217e0130031f6af1d005e826cdef)
+Selection alone does not deploy it: run release.py sync.
+exit 0
+$ python3 "$W5_PACKAGE/release.py" sync 
+init container: localhost/academy-w5-api:known-good-a5b3127494ec --migrate (volume academy-w5-rel-fcb6925d-data)
+  No pending migrations. Applied: 20261010222958_InitialSessions / Database: /data/game.db
+LOCAL RECONCILE (not Argo CD): Recreate on this machine
+configuration revision 57b9588fdd9a2bf1c66167b122995b6c3aae8dfd; image localhost/academy-w5-api:candidate-2c382c812f0f
+runtime image ID 200d83bcb6ea4ae45751010b338088bf3b6553be2c0a300b6d0a79a97e5fa531; ready True; health release candidate
+deployment record: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\deployments\deployment-004.json
+health release: candidate
+  ok   create 201
+  FAIL East 200, x=1, five moves
+  FAIL GET agrees with East
+  FAIL hint 200, legal direction (None, source fallback)
+  FAIL hint did not change state
+FAIL functional check through http://127.0.0.1:61794 (record C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\checks\check-004.json)
+exit 1
+$ python tools/hanoi.py release-check --workspace .tmp/release-podman-2
+health release: candidate
+  ok   prior session 2b0c3e75aa7646e1bd103fc2cde8d557 equals the retained envelope
+  ok   create 201
+  ok   A->C 200, C[1], nine moves
+  ok   GET agrees with A->C
+  ok   hint 200, legal move (A->B, source fallback)
+  ok   hint did not change state
+PASS Hanoi functional check through http://127.0.0.1:61794 (record C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman-2\checks\hanoi-check-004.json)
+(SELF-AUTHORED Hanoi check (replaces a supplied treasure-hunt check; not a supplied gate))
+exit 0
+
+$ podman images (release images)
+localhost/academy-w5-api:candidate-2c382c812f0f 200d83bcb6ea 297 MB
+localhost/academy-w5-hint:known-good bc793368b8bd 170 MB
+localhost/academy-w5-api:known-good-a5b3127494ec d94b81f3cb65 297 MB
+$ podman volume ls
+academy-w5-rel-fcb6925d-data
+$ git -C .tmp/release-podman-2/configuration log --oneline
+57b9588 Select localhost/academy-w5-api:candidate-2c382c812f0f
+f203a14 Select localhost/academy-w5-api:known-good-a5b3127494ec
+2a3d20f Select localhost/academy-w5-api:candidate-2c382c812f0f
+f32540c Select localhost/academy-w5-api:known-good-a5b3127494ec
+5e2c8a7 Initial configuration (no image selected)
+$ python3 "$W5_PACKAGE/release.py" stop 
+Local runtime stopped. Retained storage was kept (podman volume / retained-data).
+exit 0
+
+$ podman image inspect <image> --format {{index .Labels "org.opencontainers.image.revision"}}
+localhost/academy-w5-api:known-good-a5b3127494ec -> a5b3127494ecf9562d187549ebda734f08caedfd
+localhost/academy-w5-api:candidate-2c382c812f0f -> 2c382c812f0f217e0130031f6af1d005e826cdef

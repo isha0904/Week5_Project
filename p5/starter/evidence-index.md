@@ -2,28 +2,46 @@
 
 Label every supplied or offline trace as analysis; it cannot replace runtime evidence.
 
-Evidence files are in [`../../evidence/`](../../evidence/). All runs were on 2026-12-01 on one Windows machine
-(Git Bash, .NET SDK 10.0.404, Node 22.23.4, Python 3.14). Paths below are relative to `Week5_Project/`.
+Evidence files are in [`../../evidence/`](../../evidence/); paths below are relative to `Week5_Project/`. All runs
+were on one Windows machine (Git Bash, .NET SDK 10.0.404, Node 22.23.4, Python 3.14, Podman 6.2.1) between
+2026-12-01 and 2026-12-04.
 
 **Labels used in this index**
 
 - **SUPPLIED**: an unchanged course command (`run.py test`, `run.py serve`, `release.py init|pipeline|select|sync|check|stop`).
 - **SELF-AUTHORED**: `project/tools/hanoi.py` and `project/browser-tests/*`. They reuse the supplied run.py Stack,
   HTTP runner, collector and release records, and replace only the treasure-hunt assertions. They are not
-  supplied gates.
-- **LOCAL**: Podman is not installed, so release images are `local-archive` tars (labelled by `release.py`, not
-  container images), sync is `LOCAL RECONCILE (not Argo CD)`, and the telemetry data source is the
-  **local mock, not Grafana**.
+  supplied gates. The marking scheme allows any game if the mapping to the harness is documented (project plan,
+  sections 2–3).
+- **LOCAL RECONCILE**: `release.py sync` runs the selected Podman image in a local pod (Recreate) with a retained
+  volume. It is not the classroom Argo CD.
+- **SUPERSEDED**: earlier runs without Podman (local mock, local-archive images), kept for honesty
+  (`evidence/05-telemetry-local-mock-superseded.txt`, `evidence/superseded-local-archive-*`).
 
-| # | Acceptance criterion | Exact command(s) | Exit | Sample response / key lines | Evidence path | Limitations |
+## Acceptance evidence (marking scheme section 1)
+
+| # | Criterion | Exact command(s) | Exit | Sample response / key lines | Evidence path | Limitations |
 |---|---|---|---|---|---|---|
-| 1 | Playable browser flow: the 7-move line wins with score 15; UI and GET agree | `python project/tools/hanoi.py rehearse --workspace <new> --hint-mode success` (runs `browser-tests/hanoi-rehearse.mjs` in Chromium) | 0 | `ok browser: 7-move line: won with score 15, all discs on C` · `ok browser: subsequent GET agrees: won, score 15` · `ok browser: Load session shows the same confirmed state` | `evidence/03-hanoi-rehearse-success.txt` | SELF-AUTHORED browser check. The supplied rehearse plays the treasure hunt and FAILs for Hanoi (`evidence/02-supplied-rehearse-fails-for-hanoi.txt`) |
-| 2 | Malformed, illegal and after-completion actions rejected; status/code/requestId; unchanged GET; own test | `bash`/`curl` against `run.py serve` (commands in the file); `python3 "$W5_PACKAGE/run.py" test --source project --workspace <new>`; `python project/tools/hanoi.py browser-test --workspace <new> browser-tests/completed-game.mjs browser-tests/illegal-move.mjs` | 0 / 0 / 0 | Raw `{` → `400 INVALID_REQUEST req-564cef0993af` · A→C onto disc 1 → `409 ILLEGAL_ACTION req-4770e135fc5a` · B→A empty → `409 ILLEGAL_ACTION req-eb0a71186533` · after win → `409 GAME_COMPLETE req-584a6888c184`. The next GET is identical each time | `evidence/07-api-samples.txt`, `01-adapter-run-py-test.txt`, `gap1-after.txt`, `gap2-after.txt` | Own tests: the `Tests/Program.cs` Hanoi assertions (accepted, rejected, SAVE_FAILED, completed-game) and the three gap browser tests |
-| 3 | Stop/restart with retained database; original ID; every field; explicit migration; New game vs deleting storage | `python3 "$W5_PACKAGE/run.py" serve --source project --workspace .tmp/serve-retained --hint-mode success --port 5065`: 3 moves, stop the process tree, **the same command again**, GET the original ID | 0 | First run `Applied migrations: 20261010222958_InitialSessions`; second run `No pending migrations` · `Reusing retained database` · `PASS retained restart: every field equal` (sessionId, boardId, id, pegs `A[3] B[2,1] C[]`, movesRemaining 7, score 0, status playing). New game → new ID; original still stored | `evidence/04-serve-retained-restart.txt` | Stopped with `taskkill /T` on the serve process tree (the scripted equivalent of Ctrl+C). Also shown inside every rehearse (`restart: GET … equals the last confirmed state`) |
-| 4 | Hint success + validation + timeout fallback; authoritative state; no mutation; three human judgements | `python project/tools/hanoi.py rehearse --workspace <new> --hint-mode success` / `validation` / `timeout` (new workspace each) | 0 / 0 / 0 | success: `source model`, A→B, *"Simulated model: move disc 2 from A to B; shortest route, 6 moves to solve."* · validation and timeout: `source fallback`, A→B, *"Fallback (…): A->B is the first permitted move …"*. A forged start state in the body is ignored (`A->B (forged start would give A->C)`). `hint did not change stored state` | `evidence/03-hanoi-rehearse-*.txt`, `07-api-samples.txt` | Simulated model only (no live model). Three human usefulness judgements: **to be recorded by the learner, see below**. A hint after completion returns `hint: null, source: fallback` (no permitted move) |
-| 5 | Failed action requestId through the .NET log and data source; response and stored state | `python project/tools/hanoi.py telemetry --workspace <new> --no-wait` | 0 | A→B with `X-Training-Failure: after-write` → `500 SAVE_FAILED`, `requestId req-847eacca7dcf`. `api.log`: `Save failed for req-847eacca7dcf …` and `Game action req-847eacca7dcf completed 500 rejected ab58a1f8…`. Span record: status 500, outcome rejected, traceId. GET still `A[3,2] B[] C[1]`, 9 moves | `evidence/05-telemetry-request-id.txt` | **LOCAL MOCK data source, NOT Grafana/Loki evidence** (Podman not installed). On a machine with Podman, the same command queries the provisioned Grafana datasource |
-| 6 | Review, source commit, pipeline/image identity, configuration revision, ready Service action; restore known-good | `release.py init`, then copy the source and commit; `release.py pipeline` ×2; `release.py select` / `sync` ×4; `python project/tools/hanoi.py release-check --workspace .tmp/release` after each sync; `release.py stop` | pipeline 0 / 0; sync 1 (built-in treasure check); hanoi release-check 0 ×4 | Known-good: source `ed8f45e` → `local-archive/academy-w5-api:known-good-ed8f45e59074`, `sha256:e1973eb5…`. Candidate: source `2fc5cb0` → `…:candidate-2fc5cb04e587`, `sha256:772b23c5…`. Config revisions `c9121d8` (KG) → `9dc636c` (cand) → `bb0003e` (restore KG) → `31b66b0` (final cand). `ready True` each time; `prior session 95ea45a5… equals the retained envelope` after every switch | `evidence/06-release-pipeline-sync-restore.txt`, `06-result-known-good.json`, `06-result-candidate.json`, `06-deployment-final.json` | LOCAL RECONCILE, local-archive images. The supplied functional check inside `sync` FAILs (it sends East); the SELF-AUTHORED Hanoi check PASSes. **Independent review: to be done by a peer, see below** |
-| 7 | This index, limitations and revisit plan | n/a | n/a | This file | `p5/starter/evidence-index.md` | Revisit plan below must be written by the learner |
+| 1.1 | Bounded scope and plan | n/a | n/a | 3 gaps as criterion → owner → timebox → evidence path; starting revision `e704482`; game-design work kept separate (plan section 5a) | `p5/starter/project-plan.md` | Team IDs still to fill in |
+| 1.2 | Test-first user flow | `python project/tools/hanoi.py browser-test --workspace <new> browser-tests/completed-game.mjs` (and illegal-move, reload-session) | 1 before → 0 after | Gap 1: 6 FAIL → PASS; gap 2: 2 FAIL → PASS; gap 3: 6 FAIL → PASS (table below) | `evidence/gap1-*`, `gap2-*`, `gap3-*` | Before-runs are against the unchanged adapter `e704482` |
+| 1.3 | Bounded code and test review | Review: below. Integrated tests: `python3 "$W5_PACKAGE/run.py" test --source project --workspace <new>` | 0 | `PASS run.py test`; the release pipeline reran it on both release commits | `evidence/01-*`, `09-*`, `06-release-podman.txt` | **Review note still to be written by a peer** |
+| 1.4 | Playable browser flow, win state, UI = GET | `python project/tools/hanoi.py rehearse --workspace <new> --hint-mode success` | 0 | `ok browser: 7-move line: won with score 15, all discs on C` · `subsequent GET agrees: won, score 15`. Tricky level: `won with score 30` (UI and GET) | `evidence/03-hanoi-rehearse-success.txt`, `09-levels-and-audio.txt` | SELF-AUTHORED browser check (the supplied rehearse plays the treasure hunt: `evidence/02-*`) |
+| 1.5 | Rejections with status/code/requestId; unchanged GET; own test | `curl` against `run.py serve` (in the file); `run.py test`; browser tests | 0 | Raw `{` → `400 INVALID_REQUEST req-564cef0993af`; disc 2 onto disc 1 → `409 ILLEGAL_ACTION req-4770e135fc5a`; empty peg → `409 ILLEGAL_ACTION req-eb0a71186533`; after win → `409 GAME_COMPLETE req-584a6888c184`; unknown board → `404 NOT_FOUND`. The next GET is identical each time | `evidence/07-api-samples.txt`, `01-adapter-run-py-test.txt`, `gap1-after.txt`, `gap2-after.txt` | Own tests: `Tests/Program.cs` (Hanoi accepted, rejected, SAVE_FAILED, completed game, levels) and the browser tests |
+| 1.6 | Retained restart; every field; migration; New game vs deleting storage | `python3 "$W5_PACKAGE/run.py" serve --source project --workspace .tmp/serve-retained --port 5065`: moves, stop, **the same command again**, GET the original ID | 0 | First run `Applied migrations: 20261010222958_InitialSessions`; second run `No pending migrations`, `Reusing retained database`; `PASS retained restart: every field equal`; New game gives a new ID and the original stays stored | `evidence/04-serve-retained-restart.txt`; handover sections 7–8 | Stopped with `taskkill /T` (the scripted equivalent of Ctrl+C) |
+| 1.7 | Hint success, validation and timeout fallback; authoritative state; no mutation | `python project/tools/hanoi.py rehearse --workspace <new> --hint-mode success` / `validation` / `timeout` | 0 / 0 / 0 | success `source model` A→B; validation and timeout `source fallback` A→B; a forged start state in the body is ignored; `hint did not change stored state` | `evidence/03-hanoi-rehearse-*.txt`, `07-api-samples.txt` | Simulated model only (no live model) |
+| 1.8 | Three human judgements; failed requestId through logs, spans and Grafana | `python project/tools/hanoi.py telemetry --workspace <new>` (Podman: real Loki + Grafana) | 0 | `500 SAVE_FAILED req-3a3745063c2d`; `api.log`: `Save failed for req-3a3745063c2d`, `Game action … completed 500 rejected <traceId>`; span: status 500, outcome rejected; Grafana datasource query `mode: grafana-datasource`; dashboard and Explore show the record; GET still `A[3,2] B[] C[1]` | `evidence/05-telemetry-grafana.txt`, `screenshots/grafana-dashboard.png`, `screenshots/grafana-explore.png` | **The three human judgements are still to record (below)** |
+| 1.9 | Release and known-good recovery | `release.py init`; copy the source and commit; `pipeline` ×2; `select`/`sync` ×4; `python project/tools/hanoi.py release-check` after each sync; `stop` | pipeline 0/0; sync 1 (built-in treasure check); Hanoi check 0 ×4 | KG `localhost/academy-w5-api:known-good-a5b3127494ec` (`d94b81f3…`, from `fb78193`) → candidate `…:candidate-2c382c812f0f` (`200d83bc…`, from `526a6b8`) → restore KG → final candidate. Config `f32540c` → `2a3d20f` → `f203a14` → `57b9588`. `ready True` each time; `prior session 2b0c3e75… equals the retained envelope` after every switch; OCI revision labels match the source commits | `evidence/06-release-podman.txt`, `06-result-*.json`, `06-deployment-final.json`, `06-release-podman-attempt1-failed.txt` | LOCAL RECONCILE (not Argo). The supplied check inside `sync` FAILs (it sends East); the SELF-AUTHORED Hanoi check PASSes. The first attempt failed on the corporate TLS proxy (preserved) |
+| 1.10 | Handover and peer replay | n/a | n/a | All 11 sections: controls, levels, sounds, architecture, API examples, commands with exits, hint modes, identities, storage/reset/migration/restore, request-ID diagnosis, limitations | `p5/starter/handover.md` | **The peer replay is still to do** |
+| 1.11 | Individual demonstration | n/a | n/a | Script and likely questions | `p5/demo-cheat-sheet.md` | Done live by the learner |
+| 1.12 | Evidence index and reflection | n/a | n/a | This file; no credentials, kubeconfig or private environment records | `p5/starter/evidence-index.md` | **The reflection is still to write (below)** |
+
+## Game design evidence (marking scheme section 2)
+
+| # | Criterion | Evidence | Path |
+|---|---|---|---|
+| 2.1 | Core loop and playability | Three levels (3/4/5 discs) with a move budget, a Shortest target and a bonus for the shortest solution; New game and level picker for "one more run"; immediate feedback for every move | `evidence/09-levels-and-audio.txt`, `screenshots/*-expert-level.png`, `browser-tests/levels-and-sound.mjs` |
+| 2.2 | Visual and interaction design | Fluid layout (phone to desktop); server-confirmed arc animation; drag and drop; click peg → peg; buttons; states: playing / won / lost pill, completion banner, plain-language rejections, hint highlight | `evidence/08-*`, `screenshots/desktop-*`, `phone-*`, `browser-tests/mouse-controls.mjs` |
+| 2.3 | Audio and soundtrack | Web Audio effects (pick up, land, illegal, hint, win, shortest win, lose) and an ambient soundtrack; Sound and Music toggles; the test counts synthesised notes, and checks mute and music on/off | `browser-tests/levels-and-sound.mjs`, `evidence/09-levels-and-audio.txt` |
 
 ## Gap evidence (failing before → passing after)
 
@@ -33,17 +51,17 @@ Evidence files are in [`../../evidence/`](../../evidence/). All runs were on 202
 | 2 Plain-language rejection | `browser-tests/illegal-move.mjs` | 2 FAIL: only `Move rejected…` (`evidence/gap2-before.txt`) | PASS, commit `69b15ae` (`evidence/gap2-after.txt`) |
 | 3 Reload recovery | `browser-tests/reload-session.mjs` | 6 FAIL: after reload the page shows `-` (`evidence/gap3-before.txt`) | PASS, commit `91c63f7` (`evidence/gap3-after.txt`) |
 
-## Three human usefulness judgements (criterion 4): learner to complete
+## Three human usefulness judgements (1.8): learner to complete
 
-Record each separately from the runtime gates (the gates only check shape and legality). Use the hint texts above.
+Record each separately from the runtime gates (the gates only check shape and legality).
 
 | # | State | Hint shown | Useful? (yes/partly/no) | Why (your words) |
 |---|---|---|---|---|
-| 1 | `A[3,2] B[] C[1]`, mode success | A→B, "move disc 2 from A to B; shortest route, 6 moves to solve." | | |
-| 2 | `A[3,2] B[] C[1]`, mode validation | A→B, "Fallback (simulated model answer failed validation): A->B is the first permitted move …" | | |
-| 3 | `A[3,2,1] B[] C[]`, mode timeout (try it in the browser) | Fallback A→B. Note the shortest first move is A→C | | |
+| 1 | Classic `A[3,2] B[] C[1]`, mode success | A→B, "move disc 2 from A to B; shortest route, 6 moves to solve." | | |
+| 2 | Classic `A[3,2] B[] C[1]`, mode validation | A→B, "Fallback (simulated model answer failed validation): A->B is the first permitted move …" | | |
+| 3 | Classic start `A[3,2,1] B[] C[]`, mode timeout (try it in the browser) | Fallback A→B. Note the shortest first move is A→C | | |
 
-## Independent review (criterion 6): peer to complete
+## Independent review (1.3): peer to complete
 
 Review note (W5.08 style). If the review is simulated, label it so.
 
@@ -52,25 +70,50 @@ Review note (W5.08 style). If the review is simulated, label it so.
 
 ## Final release choice after recovery
 
-**Image `local-archive/academy-w5-api:candidate-2fc5cb04e587` (imageId `sha256:772b23c5a9dd178ca5e6f9a2f9880ddc277a2d65c5745f71b9c5d200fb45f332`),
-configuration revision `31b66b048b867de346e38ae674c818689de6b673`.** The known-good restore was rehearsed (revision
-`bb0003e`). The candidate was then re-selected because it passed the pipeline and the Hanoi functional check with
-the retained session intact. The local runtime was then stopped with `release.py stop`; storage is kept in
-`.tmp/release/retained-data`.
+**Image `localhost/academy-w5-api:candidate-2c382c812f0f` (ID `200d83bcb6ea4ae45751010b338088bf3b6553be2c0a300b6d0a79a97e5fa531`,
+source `2c382c812f0f`), configuration revision `57b9588fdd9a2bf1c66167b122995b6c3aae8dfd`.** The known-good restore was
+rehearsed (revision `f203a14`, retained session intact). The candidate was then re-selected because it passed the
+pipeline and the Hanoi functional check. The runtime was stopped with `release.py stop`; the volume
+`academy-w5-rel-fcb6925d-data` is kept.
 
 ## Limitations (honest)
 
-- Using Hanoi instead of the reference game still needs **facilitator approval** (see the project plan). Until
-  then, the brief says not to claim the game was integrated through the supplied gates.
 - The supplied `run.py rehearse`, `run.py telemetry` and `release.py check` assert treasure-hunt results and **fail**
-  for Hanoi. They are replaced by SELF-AUTHORED checks that reuse the supplied stack.
-- No Podman: local-archive images, LOCAL RECONCILE, and a local mock instead of Grafana.
-- The release label was changed to `candidate` in the release workspace copy only. The repository keeps
-  `known-good` so the W5.08 `peer-change.py` fixture still applies.
-- The browser explains rejections using the state the server confirmed before the move. The server's code and
+  for Hanoi (`evidence/02-*`, `06-release-podman.txt`). They are replaced by SELF-AUTHORED checks that reuse the
+  supplied stack. The marking scheme allows any game; facilitator acknowledgement is recorded in the project plan.
+- Sync is a LOCAL RECONCILE with Podman, not the classroom Argo CD.
+- The known-good image predates the levels. After a restore, 4- and 5-disc sessions stay stored but cannot be
+  played correctly until the candidate is re-selected (handover section 8).
+- The browser explains rejections from the state the server confirmed before the move. The server's code and
   requestId remain the authority.
+- The release label was changed to `candidate` only in the release-workspace copy. The repository keeps
+  `known-good`, so the W5.08 `peer-change.py` fixture still applies.
 - Work was drafted with an AI assistant (Claude Code). The learner must be able to explain every part.
 
-## Individual revisit plan: learner to complete
+## Summary tracker (marking scheme section 4)
 
-______
+Self-assessed status. The learner confirms each one before submitting.
+
+| Criterion | Name | Status | Primary evidence / notes |
+|---|---|---|---|
+| 1.1 | Bounded scope and plan | Fully evidenced (team IDs to fill in) | `p5/starter/project-plan.md` |
+| 1.2 | Test-first user flow | Fully evidenced | `evidence/gap*-before.txt`, `gap*-after.txt` |
+| 1.3 | Bounded code and test review | Partly evidenced: **peer review note missing** | Integrated tests: `evidence/01-*`, `09-*`, `06-*` |
+| 1.4 | Playable browser flow and win state | Fully evidenced | `evidence/03-hanoi-rehearse-success.txt` |
+| 1.5 | Action rejections and unchanged storage | Fully evidenced | `evidence/07-api-samples.txt`, `01-*`, `gap*-after.txt` |
+| 1.6 | Retained restart and storage semantics | Fully evidenced | `evidence/04-serve-retained-restart.txt` |
+| 1.7 | Hint modes and authoritative state | Fully evidenced | `evidence/03-hanoi-rehearse-*.txt` |
+| 1.8 | Human hint judgements and failure correlation | Partly evidenced: **3 human judgements missing** (Grafana correlation done) | `evidence/05-telemetry-grafana.txt`, `screenshots/grafana-*` |
+| 1.9 | Release and known-good recovery | Fully evidenced (LOCAL RECONCILE labelled) | `evidence/06-release-podman.txt` |
+| 1.10 | Handover and peer replay | Partly evidenced: **peer replay missing** | `p5/starter/handover.md` |
+| 1.11 | Individual demonstration | Live; prepared | `p5/demo-cheat-sheet.md` |
+| 1.12 | Evidence index and reflection | Partly evidenced: **reflection missing** | this file |
+| 2.1 | Core loop and playability | Fully evidenced | `evidence/09-*` |
+| 2.2 | Visual and interaction design | Fully evidenced | `evidence/08-*`, `screenshots/` |
+| 2.3 | Audio and soundtrack craft | Fully evidenced | `browser-tests/levels-and-sound.mjs` |
+
+## Individual reflection and revisit plan (1.12): learner to complete
+
+- What I can do independently: ______
+- Help received (facilitator, peers, AI assistant): ______
+- Next specific practice need: ______
