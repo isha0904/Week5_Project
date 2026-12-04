@@ -60,7 +60,7 @@ export class ApiError extends Error {
  * Supplied request helper: sends fetch, awaits the response, reads JSON and throws on a
  * non-success status. A fulfilled fetch promise is not HTTP success: a 409 still resolves fetch.
  */
-export async function request<T>(path: string, body?: unknown, fail = false): Promise<T> {
+export async function request<T>(path: string, body?: unknown, fail = false, retry = false): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   const init: RequestInit = { method: body === undefined ? 'GET' : 'POST', headers };
   if (body !== undefined) {
@@ -68,6 +68,7 @@ export async function request<T>(path: string, body?: unknown, fail = false): Pr
     init.body = JSON.stringify(body);
   }
   if (fail) headers['X-Training-Failure'] = 'after-write';
+  if (retry) headers['X-Retry'] = '1'; // telemetry only: the player re-sent a move that just failed
 
   const response = await fetch(path, init);
   const data: unknown = await response.json().catch(() => null);
@@ -79,12 +80,17 @@ export async function request<T>(path: string, body?: unknown, fail = false): Pr
   return data as T;
 }
 
-export async function getBoard(): Promise<Board> {
-  return await request<Board>('/api/boards/reference');
+/** The difficulty levels, easiest first ("reference" = 3 discs). */
+export async function listBoards(): Promise<Board[]> {
+  return await request<Board[]>('/api/boards');
 }
 
-export async function createSession(): Promise<Session> {
-  return await request<Session>('/api/sessions', { boardId: 'reference' });
+export async function getBoard(id = 'reference'): Promise<Board> {
+  return await request<Board>(`/api/boards/${encodeURIComponent(id)}`);
+}
+
+export async function createSession(boardId = 'reference'): Promise<Session> {
+  return await request<Session>('/api/sessions', { boardId });
 }
 
 export async function loadSession(sessionId: string): Promise<Session> {
@@ -92,9 +98,9 @@ export async function loadSession(sessionId: string): Promise<Session> {
 }
 
 /** Sends only the move; the server loads the authoritative state and decides the outcome. */
-export async function sendMove(sessionId: string, from: PegName, to: PegName, fail = false): Promise<Session> {
+export async function sendMove(sessionId: string, from: PegName, to: PegName, fail = false, retry = false): Promise<Session> {
   const move: Move = { type: 'move', from, to };
-  return await request<Session>(`/api/sessions/${encodeURIComponent(sessionId)}/actions`, move, fail);
+  return await request<Session>(`/api/sessions/${encodeURIComponent(sessionId)}/actions`, move, fail, retry);
 }
 
 /** Asks for advice about the stored session. The server ignores any client state; advice never moves. */

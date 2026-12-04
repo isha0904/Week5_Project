@@ -5,13 +5,22 @@ unless stated otherwise.
 
 ## 1. Purpose and controls
 
-A single-player Tower of Hanoi game. Move the tower of three discs from peg **A** to peg **C** in at most
-**10 moves**. Only the top disc moves, and a larger disc never goes on a smaller one. Solving scores 10, or 15
-when solved in the shortest 7 moves.
+A single-player Tower of Hanoi game. Move the tower from peg **A** to peg **C**. Only the top disc moves, and a
+larger disc never goes on a smaller one. There are three levels:
+
+| Level (`boardId`) | Discs | Moves | Shortest | Score (+ bonus for the shortest) |
+|---|---|---|---|---|
+| Classic (`reference`) | 3 | 10 | 7 | 10 (+5) |
+| Tricky (`tower-4`) | 4 | 20 | 15 | 20 (+10) |
+| Expert (`tower-5`) | 5 | 40 | 31 | 30 (+15) |
+
+`reference` is the board the fixtures, the supplied scripts and the self-authored checks use.
 
 | Control | What it does |
 |---|---|
-| **New game** | Creates a **new** session (a new ID). Earlier sessions stay stored |
+| **Level** | Picks the tower. Choosing it starts that level, unless a game is in progress (then press New game) |
+| **New game** | Creates a **new** session (a new ID) on the chosen level. Earlier sessions stay stored |
+| **Sound on/off**, **Music off/on** | Synthesised sound effects (on by default) and an ambient soundtrack (off by default). Nothing is stored |
 | **Game ID** (read-only) + **Copy** | The current session's ID, so you can copy it and come back later |
 | **Resume a saved game** | Paste a game ID and press **Load** (or Enter) to load any stored session |
 | **Drag the top disc** onto another peg | Requests that move |
@@ -25,7 +34,11 @@ Every control only **requests** a move. The disc slides in an arc to its new peg
 A rejected move shakes (or, if dragged, slides back) and the reason is shown. Move and Hint buttons are disabled
 once the game is won or lost, and the animation is skipped when the OS asks for reduced motion.
 
-The winning line is A→C, A→B, C→B, A→C, B→A, B→C, A→C.
+The Classic winning line is A→C, A→B, C→B, A→C, B→A, B→C, A→C.
+
+**Sounds** (all synthesised in the browser with Web Audio, no files): a tick when a disc is picked up; a tone when a
+move lands (larger discs are lower); a buzz for a rejected move; a chime for a hint; a rising arpeggio for a win
+(brighter for the shortest solution); a falling phrase when out of moves.
 
 ## 2. Architecture
 
@@ -66,7 +79,10 @@ POST /api/sessions/{id}/hint {}
 | Body is not JSON (`{`), wrong `type`, unknown peg, or the old `direction` body | 400 | `INVALID_REQUEST` |
 | Same peg, empty source peg, or larger disc on a smaller one | 409 | `ILLEGAL_ACTION` |
 | Any move after `won`/`lost` | 409 | `GAME_COMPLETE` |
-| Unknown session ID | 404 | `NOT_FOUND` |
+| Unknown session ID or `boardId` | 404 | `NOT_FOUND` |
+
+Levels: `GET /api/boards` returns the three boards, and `POST /api/sessions {"boardId":"tower-4"}` starts a 4-disc
+game. Moves and hints always use the board stored with the session.
 | Injected after-write failure | 500 | `SAVE_FAILED` |
 | Hint server down | 503 | `HINT_UNAVAILABLE` |
 
@@ -80,19 +96,32 @@ One-time setup per terminal:
 ```bash
 export W5_PACKAGE="<course folder>/Week 5/Assests/integrated-release"   # note: "Assests"
 python3() { python "$@"; }        # only if python3 is the Microsoft Store stub (exit 49)
-# .NET SDK 10 must be on PATH. If it was installed per-user:
-export PATH="$USERPROFILE/.dotnet:$PATH" DOTNET_ROOT="$USERPROFILE/.dotnet"
+# .NET SDK 10 and Podman must be on PATH. If they were installed per-user:
+export PATH="$USERPROFILE/.dotnet:$LOCALAPPDATA/Programs/Podman:$PATH" DOTNET_ROOT="$USERPROFILE/.dotnet"
 (cd project && npm install && npx playwright install chromium)   # TypeScript + browser tests
+podman machine start                                              # for telemetry (Loki/Grafana) and release images
+```
+
+**Podman behind a corporate TLS proxy (one-time).** On the BP network (Zscaler), registry downloads inside the
+Podman VM fail with `x509: certificate signed by unknown authority`. Give the VM the company root CA that Windows
+already trusts (it's a public certificate, not a secret):
+
+```bash
+# export "BP Services Root CA" from the Windows trust store as PEM (PowerShell), then:
+podman machine ssh "sudo tee /etc/pki/ca-trust/source/anchors/bp-services-root-ca.pem >/dev/null && sudo update-ca-trust" < bp-services-root-ca.pem
+podman pull mcr.microsoft.com/dotnet/aspnet:10.0.2      # should now succeed
 ```
 
 | What | Command | Expected |
 |---|---|---|
 | Play | `python3 "$W5_PACKAGE/run.py" serve --source project --workspace .tmp/serve --hint-mode success`, then open http://127.0.0.1:5055/ | `Open http://127.0.0.1:5055/ …` |
 | HTTP integration tests (supplied runner) | `python3 "$W5_PACKAGE/run.py" test --source project --workspace <new>` | `PASS run.py test`, exit 0 |
-| C# rule parity (xUnit) | `cd project && dotnet test Rules.Tests/Rules.Tests.csproj -c Release` | `Passed: 14`, exit 0 |
-| JS rule parity | `cd project && npm run test:rules` | `pass 16`, exit 0 |
+| C# rule parity and level tests (xUnit) | `cd project && dotnet test Rules.Tests/Rules.Tests.csproj -c Release` | `Passed: 19`, exit 0 |
+| JS rule parity and solver | `cd project && npm run test:rules` | `pass 17`, exit 0 |
 | Full rehearsal (HTTP + hint + browser + restart) | `python project/tools/hanoi.py rehearse --workspace <new> --hint-mode success` | `PASS Hanoi rehearsal`, exit 0 |
-| Gap and mouse-control browser tests on a fresh stack | `python project/tools/hanoi.py browser-test --workspace <new> browser-tests/completed-game.mjs browser-tests/illegal-move.mjs browser-tests/reload-session.mjs browser-tests/mouse-controls.mjs` | `PASS browser tests`, exit 0 |
+| All browser tests on a fresh stack | `python project/tools/hanoi.py browser-test --workspace <new> browser-tests/completed-game.mjs browser-tests/illegal-move.mjs browser-tests/reload-session.mjs browser-tests/mouse-controls.mjs browser-tests/levels-and-sound.mjs` | `PASS browser tests`, exit 0 |
+| Telemetry with real Loki and Grafana | `python project/tools/hanoi.py telemetry --workspace <new>` (Podman running; add `--sample-traffic` to pre-play 4 games) | `PASS request-filtered data-source check (… grafana-datasource)`, then the **Game overview dashboard**, Grafana evidence and Browser URLs; Ctrl+C to stop |
+| Windows PowerShell setup | `. .\env.ps1` (from `Week5_Project`) | five `ok` lines: W5_PACKAGE, dotnet, podman, python, node |
 | A browser test against a running `serve` | `cd project && W5_BROWSER_DIR="$PWD" node browser-tests/completed-game.mjs http://127.0.0.1:5055` | `PASS completed-game test` |
 | Rebuild the browser code after editing `web/src` | `cd project && npm run build:web` | no output, exit 0. **Commit `Api/wwwroot/*.js` too**: the pipeline does not run `tsc` |
 | Regenerate fixtures after a rule change | `python project/tools/make_fixtures.py` | prints F01…F11 |
@@ -109,7 +138,7 @@ game assertions. Its output is labelled **SELF-AUTHORED**.
 
 | `--hint-mode` | Behaviour | `source` |
 |---|---|---|
-| `success` | First move of the shortest solution (breadth-first search over the 27 layouts), validated | `model` |
+| `success` | First move of the shortest solution (breadth-first search over the 3ⁿ layouts: 27, 81 or 243), validated | `model` |
 | `validation` | The model answers the impossible A→D, fails the gate, and the fallback is used | `fallback` |
 | `timeout` | The model answers after the 400 ms deadline, and the fallback is used | `fallback` |
 
@@ -121,26 +150,31 @@ game assertions. Its output is labelled **SELF-AUTHORED**.
 - **Release deployments:** these use the mode in `configuration/apps/academy-w5/deployment.yaml` (`timeout`), so
   their hints are fallbacks.
 
-## 6. Identities (last release, 2026-12-01)
+## 6. Identities (last release, 2026-12-04, Podman)
 
 | Item | Value |
 |---|---|
-| Repository commits | adapter `e704482`; gaps `6fe0831`, `69b15ae`, `91c63f7` |
-| Release source commit (known-good) | `ed8f45e5907419afad02c15e444870dddc20abcc` (= adapter) |
-| Known-good image / ID | `local-archive/academy-w5-api:known-good-ed8f45e59074` / `sha256:e1973eb5edcb9d936feb56a2cd571c998e6380a2edba9d27ca61fe96f3409423` |
-| Release source commit (candidate) | `2fc5cb04e587b2bf7548e6e61e54531be6f5818b` (= gaps 1–3; label `candidate`) |
-| Candidate image / ID | `local-archive/academy-w5-api:candidate-2fc5cb04e587` / `sha256:772b23c5a9dd178ca5e6f9a2f9880ddc277a2d65c5745f71b9c5d200fb45f332` |
-| Final configuration revision | `31b66b048b867de346e38ae674c818689de6b673` (selects the candidate) |
-| Runtime image ID (final sync) | `sha256:772b23c5…` (`ready True`, health release `candidate`) |
+| Repository commits | adapter `e704482`; gaps `6fe0831`, `69b15ae`, `91c63f7`; UI `cbddaec`; PR #1 merge `fb78193`; levels + audio `526a6b8` |
+| Release source commit (known-good) | `a5b3127494ecf9562d187549ebda734f08caedfd` (= `fb78193`, label `known-good`) |
+| Known-good image / ID | `localhost/academy-w5-api:known-good-a5b3127494ec` / `d94b81f3cb65f674602972d6236721a0ed80682f747f544168467ceed3fd1e19` |
+| Release source commit (candidate) | `2c382c812f0f217e0130031f6af1d005e826cdef` (= `526a6b8`, label `candidate`) |
+| Candidate image / ID | `localhost/academy-w5-api:candidate-2c382c812f0f` / `200d83bcb6ea4ae45751010b338088bf3b6553be2c0a300b6d0a79a97e5fa531` |
+| OCI revision label | each image carries `org.opencontainers.image.revision` = its source commit |
+| Hint image | `localhost/academy-w5-hint:known-good` (built once from the known-good source) |
+| Final configuration revision | `57b9588fdd9a2bf1c66167b122995b6c3aae8dfd` (selects the candidate) |
+| Runtime image ID (final sync) | `200d83bcb6ea…` (`ready True`, health release `candidate`) |
+| Retained storage | Podman volume `academy-w5-rel-fcb6925d-data` (`/data/game.db`) |
 
-These are **local-archive** images under a **LOCAL RECONCILE** (no Podman on the build machine). With Podman, the
-same commands produce real container images.
+Sync is a **LOCAL RECONCILE** (a Podman pod on this machine, Recreate), not the classroom Argo CD. Workspace:
+`.tmp/release-podman-2`. The earlier no-Podman release (local-archive images) is kept as
+`evidence/superseded-local-archive-*`.
 
 ## 7. Retained directory and reset semantics
 
 - `serve`: `<workspace>/data/game.db` (plus `-wal`/`-shm`). Repeat the **same** serve command to keep sessions.
   A different workspace path gives a fresh database, which looks like "my session vanished".
-- Release: `.tmp/release/retained-data/game.db`. Kept by every `sync` (Recreate) and by `release.py stop`.
+- Release: Podman volume `academy-w5-rel-fcb6925d-data`, mounted at `/data` (`/data/game.db`). Kept by every
+  `sync` (Recreate) and by `release.py stop`. Without Podman, `release.py` uses `<workspace>/retained-data/game.db`.
 - **Reset = New game.** It creates a new session ID, and old sessions remain loadable. **Never delete storage to
   reset**: that destroys every player's sessions and is not a recovery step.
 
@@ -154,15 +188,20 @@ same commands produce real container images.
 - An image restore does **not** roll back data. Both release images store the same Hanoi state shape, so the
   known-good image reads candidate sessions. **Do not restore the original treasure-hunt image over a Hanoi
   database**: its state shape is different.
+- **Levels and restore:** the known-good image (`fb78193`) predates the levels. After restoring it, Classic
+  sessions work, but 4- and 5-disc sessions saved by the candidate are still stored and cannot be played
+  correctly (that image only knows the 3-disc board), and `tower-4`/`tower-5` cannot be created (404). Re-selecting
+  the candidate makes them playable again with no data change. This is the difference between **image recovery**
+  (code) and **data recovery** (which would need a backup of `game.db`).
 
 ## 9. Restore commands
 
 ```bash
-export W5_GOOD='local-archive/academy-w5-api:known-good-ed8f45e59074'
-python3 "$W5_PACKAGE/release.py" select --workspace .tmp/release --image "$W5_GOOD"
-python3 "$W5_PACKAGE/release.py" sync   --workspace .tmp/release      # built-in treasure check FAILs: expected
-python  project/tools/hanoi.py release-check --workspace .tmp/release # must PASS, incl. "prior session … equals the retained envelope"
-python3 "$W5_PACKAGE/release.py" stop   --workspace .tmp/release      # when finished; storage is kept
+export W5_GOOD='localhost/academy-w5-api:known-good-a5b3127494ec'
+python3 "$W5_PACKAGE/release.py" select --workspace .tmp/release-podman-2 --image "$W5_GOOD"
+python3 "$W5_PACKAGE/release.py" sync   --workspace .tmp/release-podman-2      # built-in treasure check FAILs: expected
+python  project/tools/hanoi.py release-check --workspace .tmp/release-podman-2 # must PASS, incl. "prior session … equals the retained envelope"
+python3 "$W5_PACKAGE/release.py" stop   --workspace .tmp/release-podman-2      # when finished; the volume is kept
 ```
 
 `select` only accepts an image with a passing `result.json` in that workspace. Copy the exact value, and never
@@ -174,16 +213,25 @@ hand-write a success record.
 2. `grep req-… <workspace>/api.log` shows the structured lines, for example `Save failed for req-…` and
    `Game action req-… completed 500 rejected <traceId>`.
 3. Action spans: `grep req-… <workspace>/action-spans.jsonl` gives status, outcome and traceId.
-4. Grafana: `python project/tools/hanoi.py telemetry --workspace <new>` prints the dashboard URL filtered by
-   request ID when Podman is available. **Without Podman it uses a labelled local mock, not Grafana.**
+4. Grafana: `python project/tools/hanoi.py telemetry --workspace <new>` (Podman running) starts Loki and Grafana and
+   prints the **Hint request evidence** dashboard URL filtered by the request ID. In Grafana → Explore → *Academy Loki*,
+   the query is `{job="academy-w5-actions"} |= "req-…"` (see `evidence/screenshots/grafana-*.png`). Without Podman it
+   falls back to a labelled local mock, which is **not** Grafana evidence.
 5. Always finish with `GET /api/sessions/{id}`. After a 4xx/5xx the stored state must be unchanged.
+
+**Game overview dashboard** (`project/grafana/dashboards/hanoi-overview.json`, generated by
+`tools/make_dashboard.py`): games started, wins, losses, win rate, best score, hints, accepted and rejected moves,
+server errors, retries, p95 move time and hint fallback rate; trends over time; rejections by code; games by level;
+hints by source; recent 4xx/5xx with request IDs; and a request-ID drill-down. It reads the API's game spans
+(`game.start`, `game.action`, `game.hint`), which carry bounded tags only (no bodies or state contents).
 
 ## 11. Limitations and follow-up owners
 
 | Limitation | Follow-up | Owner |
 |---|---|---|
-| Hanoi instead of the reference game needs facilitator approval; the supplied gates are treasure-hunt only | Get the decision recorded in the project plan; ask whether the facilitator can provide Hanoi gates | learner-01 / facilitator |
-| No Podman: local-archive images, LOCAL RECONCILE, mock instead of Grafana | Rerun `pipeline`, `sync` and `telemetry` on a Podman machine and record the real Grafana view | learner-01 |
+| The supplied gates (`run.py rehearse`/`telemetry`, `release.py check`) are treasure-hunt only; the marking scheme allows any game | Self-authored Hanoi checks in `tools/hanoi.py`, labelled; optional facilitator acknowledgement in the project plan | learner-01 / facilitator |
+| Sync is a LOCAL RECONCILE (Podman pod on this machine), not the classroom Argo CD | Rerun `sync` with the facilitator's `W5_GITOPS_REMOTE`/`W5_SERVICE_URL` if a classroom cluster is provided | learner-01 / facilitator |
+| The known-good image does not know the 4/5-disc levels (see section 8) | Release levels behind the candidate only; never restore known-good while level sessions must stay playable | learner-01 |
 | The rejection explanation is computed in the browser from the last confirmed state | Optionally add a `detail` field to the API error (keep the 409 line that `peer-change.py` expects) | learner-01 |
 | A hint after a finished game reports `source: fallback` | Return a distinct source (for example `none`) and test it | learner-01 |
 | Human hint-usefulness judgements and the peer review are not done yet | See the evidence index | learner-01 + peer |

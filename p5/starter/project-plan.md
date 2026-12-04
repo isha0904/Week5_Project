@@ -2,12 +2,14 @@
 
 Team (synthetic IDs, e.g. `p5-team-a`, `learner-01`): ______
 Starting source revision (the Hanoi adapter commit): `e704482` (release source `ed8f45e`)   Known-good image (from a passing result.json built on the adapter commit): `local-archive/academy-w5-api:known-good-ed8f45e59074` (`sha256:e1973eb5…`)
-Alternative-game adapter available from the facilitator? [ ] yes [ ] no (use the reference integration)
+Alternative-game adapter available from the facilitator? [ ] yes [x] no: self-built adapter, which the marking scheme allows (below)
 
-**To confirm with the facilitator (Thu 0–30), and record the answer here:**
-- [ ] Is a Tower of Hanoi adapter acceptable for P5?
-- [ ] Who provides the Hanoi versions of the checks in `run.py rehearse`, `run.py telemetry` and `release.py check`? See section 3.
-- Decision and date: ______
+**Scope decision.** The P5 marking scheme (Week 5 / 04. Projects / *P5 marking scheme.docx*) is
+game-agnostic: *"Learners may design and build any game … If a supplied integration harness or adapter
+expects specific contract conventions, document how your game maps to them."* This project therefore uses
+**section 3 option 2**. Hanoi maps onto the supplied contract (sections 2–3), and only the treasure-hunt
+assertions are replaced by self-authored, labelled checks in `project/tools/hanoi.py`.
+- [ ] Facilitator acknowledgement (optional, recommended): ______ (date: ______)
 
 ---
 
@@ -175,6 +177,17 @@ W5_BROWSER_DIR="$W5_PACKAGE/browser" node browser-tests/completed-game.mjs http:
 #                  exit 1
 ```
 
+## 5a. Game design work (marking scheme section 2, separate from the three gaps)
+
+These are not engineering gaps. They are player-experience work assessed under marking criteria 2.1–2.3,
+kept inside the same architecture (no new database, provider or platform).
+
+| Item | Criterion | What | Evidence |
+|---|---|---|---|
+| Responsive UI, smooth server-confirmed disc animation, drag and drop, click peg → peg | 2.2 | Fluid layout from phone to desktop; a rejected move shakes or slides back with a plain-language reason | `evidence/08-*`, `screenshots/desktop-*`, `phone-*`; `browser-tests/mouse-controls.mjs` |
+| Difficulty levels: Classic 3, Tricky 4, Expert 5 discs | 2.1 | `GET /api/boards`; sessions use their own board; Shortest target and bonus for replay motivation | `evidence/09-levels-and-audio.txt`; `Rules.Tests/LevelTests.cs`; `browser-tests/levels-and-sound.mjs` |
+| Synthesised sound effects and an optional soundtrack | 2.3 | Web Audio: pick up, land, illegal, hint, win, lose; ambient pentatonic loop; Sound and Music toggles | `browser-tests/levels-and-sound.mjs` (counts synthesised notes) |
+
 ## 6. Acceptance evidence for Hanoi
 
 How each of the 7 evidence items is shown with this game:
@@ -204,8 +217,8 @@ How each of the 7 evidence items is shown with this game:
 | Complete one user flow | Thu 120 | Gap 1: failing run, implement, passing run | Done (`6fe0831`) | `evidence/gap1-*` | |
 | Integrate and review | Thu 180 | Swap diffs with a peer or run a labelled simulated review; `run.py test` in a new workspace | Tests done; **peer review still to do** | `evidence/06-*` (pipeline runs `run.py test`) | |
 | Close remaining agreed gaps | Fri 90 | Gaps 2 and 3; rejection evidence; hint modes using the facilitator's or your own Hanoi rehearse | Done (`69b15ae`, `91c63f7`); hint modes PASS | `evidence/gap2-*`, `gap3-*`, `03-*`, `07-*` | |
-| Diagnose and rehearse recovery | Fri 150 | "Fail next save" requestId through the logs and Grafana; retained restart | Done: `req-847eacca7dcf` (local mock, not Grafana); serve restart PASS | `evidence/04-*`, `05-*` | Grafana → local mock (no Podman) |
-| Release through prepared workflow | Fri 210 | Known-good → candidate → restore. Fully valid only with option 1 | Done (LOCAL RECONCILE): KG → candidate → restore KG → final candidate | `evidence/06-*` | Supplied check → Hanoi check |
+| Diagnose and rehearse recovery | Fri 150 | "Fail next save" requestId through the logs and Grafana; retained restart | Done: `req-3a3745063c2d` through **real Loki + Grafana** (Podman; dashboard and Explore screenshots); serve restart PASS | `evidence/04-*`, `05-telemetry-grafana.txt`, `screenshots/grafana-*` | The first run used the local mock (kept as superseded) |
+| Release through prepared workflow | Fri 210 | Known-good → candidate → restore | Done on **Podman images** (LOCAL RECONCILE, not Argo): KG `fb78193` → candidate `526a6b8` → restore KG → final candidate. The first Podman attempt failed (corporate TLS proxy) and is preserved | `evidence/06-*` | Supplied check → Hanoi check |
 | Handover and peer replay | Fri 270 | `handover.md` with the Hanoi API examples; a peer replays it | Handover written; **peer replay still to do** | `p5/starter/handover.md` | |
 | Demonstrate individually | Fri 330 | Play part of the 7-move line, show a rejection, trace it to unchanged storage | | | |
 | Repair blockers and reflect | Fri 360 | Evidence index, limitations, revisit plan | | | |

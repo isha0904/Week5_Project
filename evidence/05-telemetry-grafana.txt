@@ -1,0 +1,61 @@
+$ python tools/hanoi.py telemetry --workspace <new>   (Podman: real Loki + Grafana; dashboard and Explore screenshots in evidence/screenshots/grafana-*.png)
+migrate: Applied migrations: 20261010222958_InitialSessions / Database: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r8\telemetry-grafana\data\game.db
+api: http://127.0.0.1:59427 (database C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r8\telemetry-grafana\data\game.db)
+accepted move A->C: 200; injected failure A->B: 500 SAVE_FAILED
+requestId of the failed action: req-3a3745063c2d
+GET after failure: {"pegs": {"A": [3, 2], "B": [], "C": [1]}, "movesRemaining": 9, "score": 0, "status": "playing"}
+  ok   record with this requestId reached the data source
+  ok   status 500
+  ok   outcome rejected
+  ok   traceId present
+  ok   api.log has the requestId
+  ok   stored state unchanged: pegs still A[3,2] B[] C[1], nine moves
+evidence: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r8\telemetry-grafana/api.log, C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r8\telemetry-grafana\action-spans.jsonl, C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r8\telemetry-grafana/grafana-query.json (grafana-datasource)
+PASS request-filtered data-source check (SELF-AUTHORED Hanoi check (replaces a supplied treasure-hunt check; not a supplied gate))
+Grafana: http://127.0.0.1:61661/d/academy-w5-hints?var-request_id=req-3a3745063c2d&from=now-15m&to=now
+Browser: http://127.0.0.1:59427/ (New game, A->C, tick Fail next save, A->B; correlate that request ID)
+
+$ grep req-3a3745063c2d api.log
+{"Timestamp":"2026-12-04T06:56:51.897Z","EventId":0,"LogLevel":"Warning","Category":"Academy.Api.Errors","Message":"Save failed for req-3a3745063c2d: Training failure injected after the write and before commit.","State":{"RequestId":"req-3a3745063c2d","Reason":"Training failure injected after the write and before commit.","{OriginalFormat}":"Save failed for {RequestId}: {Reason}"}}
+{"Timestamp":"2026-12-04T06:56:51.899Z","EventId":0,"LogLevel":"Information","Category":"Api","Message":"Game action req-3a3745063c2d completed 500 rejected 98e29bc6809ff9ac41818aa3be9e9843","State":{"RequestId":"req-3a3745063c2d","Status":500,"Outcome":"rejected","TraceId":"98e29bc6809ff9ac41818aa3be9e9843","{OriginalFormat}":"Game action {RequestId} completed {Status} {Outcome} {TraceId}"}}
+
+$ grep req-3a3745063c2d action-spans.jsonl
+{"ts": "2026-12-04T06:56:51.8785631Z", "job": "academy-w5-actions", "session": "telemetry-grafana", "name": "game.action", "spanId": "be9e3794936ae710", "spanStatus": "Error", "spanDurationMs": 21.3, "requestId": "req-3a3745063c2d", "status": 500, "outcome": "rejected", "traceId": "98e29bc6809ff9ac41818aa3be9e9843", "durationMs": 21}
+
+$ grafana-query.json (mode, query, matching records)
+{
+ "mode": "grafana-datasource",
+ "query": {
+  "queries": [
+   {
+    "refId": "A",
+    "datasource": {
+     "type": "loki",
+     "uid": "academy-loki"
+    },
+    "expr": "{job=\"academy-w5-actions\"} |= \"req-3a3745063c2d\"",
+    "queryType": "range",
+    "maxLines": 50
+   }
+  ],
+  "from": "now-15m",
+  "to": "now"
+ },
+ "records": [
+  {
+   "ts": "2026-12-04T06:56:51.8785631Z",
+   "job": "academy-w5-actions",
+   "session": "telemetry-grafana",
+   "name": "game.action",
+   "spanId": "be9e3794936ae710",
+   "spanStatus": "Error",
+   "spanDurationMs": 21.3,
+   "requestId": "req-3a3745063c2d",
+   "status": 500,
+   "outcome": "rejected",
+   "traceId": "98e29bc6809ff9ac41818aa3be9e9843",
+   "durationMs": 21
+  }
+ ],
+ "requestId": "req-3a3745063c2d"
+}

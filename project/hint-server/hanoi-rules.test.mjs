@@ -35,3 +35,14 @@ test('shortest solution after A-C starts with A-B', () => {
   const [first] = shortestSolution(board, afterAC);
   assert.deepEqual(first, { type: 'move', from: 'A', to: 'B' });
 });
+
+test('levels: the solver finds the 2^n - 1 shortest solution for 4 and 5 discs', () => {
+  for (const discs of [4, 5]) {
+    const level = { ...board, id: `tower-${discs}`, discs, initialMoves: discs * 10, optimalMoves: 2 ** discs - 1 };
+    const path = shortestSolution(level, initialState(level));
+    assert.equal(path.length, 2 ** discs - 1);
+    let state = initialState(level);
+    for (const move of path) state = evaluate(level, state, move).state;
+    assert.equal(state.status, 'won');
+  }
+});

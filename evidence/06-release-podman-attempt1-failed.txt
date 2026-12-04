@@ -1,0 +1,21 @@
+First Podman release attempt (preserved failure): the image stage could not pull the .NET base image through the corporate TLS proxy (Zscaler). Fixed by trusting the BP Services Root CA inside the Podman VM (handover section 4), then rerun in a new workspace (06-release-podman.txt).
+
+################ init (Podman engine) and known-good baseline
+image kind:    podman
+exit 0
+$ python3 "$W5_PACKAGE/release.py" pipeline 
+stage tests: run.py test --source C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman\source
+  ok   after-write failure: code SAVE_FAILED
+  ok   GET after SAVE_FAILED keeps every confirmed field
+tests exit 0
+stage publish: dotnet publish Api/Api.csproj -c Release
+stage image: podman build -t localhost/academy-w5-api:known-good-1dcea43adb7a
+FAIL pipeline at stage 'image': podman build failed (see image.log)
+failed evidence retained: C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\release-podman\pipeline-1dcea43adb7afb32ae0b4a41b04d46ab344ad288-failed-1 (no success record was created)
+exit 1
+
+$ tail image.log
+Error: creating build container: unable to copy from source docker://mcr.microsoft.com/dotnet/aspnet:10.0.2: copying system image from manifest list: parsing image configuration: Get "https://southeastasia.data.mcr.microsoft.com/353485d638e24519ae59b2c19249e31f-vd4vgzv6do//docker/registry/v2/blobs/sha256/77/7780a17b6f543d062aa5cb52aa4f27fad7a1a1e6e89bf0ba9a37887d67032f1d/data?se=2026-12-04T07%3A41%3A06Z&sig=G2GZtwCMGK%2FOzOjbCj7aUTR0xzDCnrzXDElLzkgOxT0%3D&ske=2026-12-08T05%3A25%3A28Z&skoid=a6702658-ccfa-4f7e-bd77-727cf2f6273c&sks=b&skt=2026-12-01T05%3A25%3A28Z&sktid=33e01921-4d64-4f8c-a055-5bdaffd5e33d&skv=2026-04-06&sp=r&spr=https&sr=b&sv=2026-04-06&regid=353485d638e24519ae59b2c19249e31f": tls: failed to verify certificate: x509: certificate signed by unknown authority
+
+
+exit 125

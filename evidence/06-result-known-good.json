@@ -1,15 +1,14 @@
 {
   "passed": true,
-  "sourceCommit": "ed8f45e5907419afad02c15e444870dddc20abcc",
+  "sourceCommit": "a5b3127494ecf9562d187549ebda734f08caedfd",
   "releaseLabel": "known-good",
-  "started": "2026-12-01T10:58:07+00:00",
+  "started": "2026-12-04T07:20:43+00:00",
   "httpTests": {
     "exit": 0,
     "workspace": "t/ (inside this pipeline record folder)"
   },
-  "archive": "C:\\Users\\5858vb\\BP\\Projects_SWEA\\Week5_Project\\.tmp\\release\\pipeline-ed8f45e5907419afad02c15e444870dddc20abcc\\image.tar.gz",
-  "image": "local-archive/academy-w5-api:known-good-ed8f45e59074",
-  "imageId": "sha256:e1973eb5edcb9d936feb56a2cd571c998e6380a2edba9d27ca61fe96f3409423",
-  "imageKind": "local-archive",
-  "finished": "2026-12-01T10:58:23+00:00"
+  "image": "localhost/academy-w5-api:known-good-a5b3127494ec",
+  "imageId": "d94b81f3cb65f674602972d6236721a0ed80682f747f544168467ceed3fd1e19",
+  "imageKind": "podman",
+  "finished": "2026-12-04T07:21:24+00:00"
 }

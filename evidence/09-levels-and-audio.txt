@@ -1,0 +1,111 @@
+$ python tools/hanoi.py browser-test --workspace <new> browser-tests/levels-and-sound.mjs browser-tests/mouse-controls.mjs browser-tests/hanoi-rehearse.mjs browser-tests/completed-game.mjs browser-tests/illegal-move.mjs browser-tests/reload-session.mjs
+$ node browser-tests\levels-and-sound.mjs http://127.0.0.1:60149
+  ok   browser: level picker lists the three towers (reference=Classic · 3 discs, tower-4=Tricky · 4 discs, tower-5=Expert · 5 discs)
+  ok   browser: choosing Tricky starts a 4-disc game (A[4,3,2,1] B[] C[], 20 moves)
+  ok   browser: Shortest shows 15 for 4 discs
+  ok   browser: a confirmed move plays a sound
+  ok   browser: Tricky: won with score 30 (won, 30)
+  ok   browser: Tricky completion message ("Solved in 15 moves (shortest!): score 30. Start a New game to play again.")
+  ok   browser: independent GET agrees: won, 30
+  ok   browser: choosing Classic after a finished game starts a 3-disc game
+  ok   browser: resumed 4-disc game shows level Tricky and its own discs
+  ok   browser: a move and an illegal move each play sounds
+  ok   browser: Sound toggle switches off
+  ok   browser: with Sound off, moves are silent
+  ok   browser: Music toggle switches on
+  ok   browser: music plays on its own while switched on
+  ok   browser: music stops when switched off
+  ok   browser: audio toggles are never disabled
+PASS levels-and-sound test
+exit 0
+$ node browser-tests\mouse-controls.mjs http://127.0.0.1:60149
+  ok   browser: drag A->C: server stored A[3,2] C[1], nine moves
+  ok   browser: drag A->C: disc 1 is drawn on peg C
+  ok   browser: illegal drop is explained ("ILLEGAL_ACTION: Disc 2 can't go on disc 1: a larger disc never goes on a smaller one. Nothing moved. (request req-39ce16c60de9)")
+  ok   browser: illegal drop: stored state unchanged
+  ok   browser: illegal drop: disc 2 is drawn back on peg A
+  ok   browser: click on A selects it
+  ok   browser: click A then B: server stored A[3] B[2] C[1]
+  ok   browser: click A then B: disc 2 is drawn on peg B
+  ok   browser: clicking the selected peg again cancels the selection
+  ok   browser: cancelled selection sent no move
+  ok   browser: exactly one draggable (top) disc per non-empty peg
+PASS mouse-controls test
+exit 0
+$ node browser-tests\hanoi-rehearse.mjs http://127.0.0.1:60149
+  ok   browser: New game draws A[3,2,1] B[] C[]
+  ok   browser: A->C renders A[3,2] B[] C[1], nine moves, score 0
+  ok   browser: A->C again shows ILLEGAL_ACTION with a request ID (ILLEGAL_ACTION: Disc 2 can't go on disc 1: a larger disc never goes on a smaller one. Nothing moved. (request req-6866bcb33ffd))
+  ok   browser: display unchanged after the rejected A->C
+  ok   browser: independent GET unchanged after the rejected A->C
+  ok   browser: hint source model (Hint (model): A -> B - Simulated model: move disc 2 from A to B; shortest route, 6 moves to solve.)
+  ok   browser: hint suggests A -> B from the stored layout
+  ok   browser: hint did not move a disc
+  ok   browser: 7-move line: won with score 15, all discs on C
+  ok   browser: subsequent GET agrees: won, score 15
+  ok   browser: Load session shows the same confirmed state
+PASS browser checks (self-authored Hanoi rehearse)
+exit 0
+$ node browser-tests\completed-game.mjs http://127.0.0.1:60149
+  ok   browser: move buttons enabled while playing
+  ok   browser: no completion message while playing
+  ok   browser: precondition: the 7-move line wins with score 15
+  ok   browser: completion banner visible ("Solved in 7 moves (shortest!): score 15. Start a New game to play again.")
+  ok   browser: move buttons disabled after win
+  ok   browser: move sent to the API after the win is 409 GAME_COMPLETE (409 GAME_COMPLETE req-1dac934e1d7c)
+  ok   browser: independent GET unchanged after the completed-game move
+  ok   browser: completion banner still shown after Load session
+  ok   browser: move buttons still disabled after Load session
+  ok   browser: New game enables the move buttons again
+  ok   browser: New game clears the completion message
+  ok   browser: precondition: ten moves without solving lose
+  ok   browser: lost banner visible ("Out of moves: 0 of 3 discs on C. Start a New game to try again.")
+  ok   browser: move buttons disabled after a loss
+PASS completed-game test
+exit 0
+$ node browser-tests\illegal-move.mjs http://127.0.0.1:60149
+  ok   browser: precondition: A->C gives A[3,2] B[] C[1]
+  ok   browser: keeps the code and request ID ("ILLEGAL_ACTION: Disc 2 can't go on disc 1: a larger disc never goes on a smaller one. Nothing moved. (request req-587482ac8e64)")
+  ok   browser: error explains which disc (larger on smaller)
+  ok   browser: display unchanged after the larger-on-smaller move
+  ok   browser: independent GET unchanged after the larger-on-smaller move
+  ok   browser: keeps the code and request ID ("ILLEGAL_ACTION: Peg B is empty: there is no disc to move. Nothing moved. (request req-254fd878292b)")
+  ok   browser: error explains the empty peg
+  ok   browser: display unchanged after the empty-peg move
+  ok   browser: independent GET unchanged after the empty-peg move
+  ok   browser: a legal move clears the error
+PASS illegal-move test
+exit 0
+$ node browser-tests\reload-session.mjs http://127.0.0.1:60149
+  ok   browser: precondition: A->C, A->B gives A[3] B[2] C[1], eight moves
+  ok   browser: after reload, pegs match stored state (A[3] B[2] C[1])
+  ok   browser: after reload, every shown field matches
+  ok   browser: after reload, the same session ID is shown
+  ok   browser: independent GET of the shown session ID agrees with the reloaded page
+  ok   browser: browser storage holds only the session ID, never the state ({"hanoi.sessionId":"daa74327a4ec45ed983d7c3e79f0b52f"})
+  ok   browser: unknown saved session explains what to do ("NOT_FOUND: Saved session missing-session was not found on the server. Start a New game. (request req-ca6ce26489ee)")
+  ok   browser: unknown saved session shows no game state
+PASS reload-session test
+exit 0
+PASS browser tests {'browser-tests/levels-and-sound.mjs': 0, 'browser-tests/mouse-controls.mjs': 0, 'browser-tests/hanoi-rehearse.mjs': 0, 'browser-tests/completed-game.mjs': 0, 'browser-tests/illegal-move.mjs': 0, 'browser-tests/reload-session.mjs': 0} (workspace C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r8\lvl-ui)
+exit 0
+
+$ python3 "$W5_PACKAGE/run.py" test --source project --workspace <new>   (includes the difficulty-level HTTP checks)
+  ok   GET /api/boards lists reference, tower-4, tower-5
+  ok   unknown board returns 404
+  ok   unknown board: code NOT_FOUND
+  ok   unknown board: non-empty requestId
+  ok   create tower-4 returns 201
+  ok   tower-4 starts with A[4,3,2,1] and 20 moves
+  ok   tower-4: all 15 shortest-solution moves accepted
+  ok   tower-4: won with score 30 (20 + 10 bonus)
+  ok   tower-4: hint after the win returns 200
+  ok   tower-4: hint did not change stored state
+PASS HTTP integration tests (session f966024cf529441daacbc651ef4af864)
+tests exit 0
+PASS run.py test (workspace C:\Users\5858vb\BP\Projects_SWEA\Week5_Project\.tmp\r8\lvl-test)
+exit 0
+
+$ dotnet test Rules.Tests -c Release   /   npm run test:rules
+Passed!  - Failed: 0, Passed: 19 (13 fixture parity + count + 5 level tests)
+# tests 17  # pass 17  # fail 0

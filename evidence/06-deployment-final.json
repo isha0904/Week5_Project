@@ -1,13 +1,13 @@
 {
-  "time": "2026-12-01T11:00:56+00:00",
-  "configurationRevision": "31b66b048b867de346e38ae674c818689de6b673",
-  "selectedImage": "local-archive/academy-w5-api:candidate-2fc5cb04e587",
-  "migrationImage": "local-archive/academy-w5-api:known-good-ed8f45e59074",
-  "pipelineImageId": "sha256:772b23c5a9dd178ca5e6f9a2f9880ddc277a2d65c5745f71b9c5d200fb45f332",
+  "time": "2026-12-04T07:23:28+00:00",
+  "configurationRevision": "57b9588fdd9a2bf1c66167b122995b6c3aae8dfd",
+  "selectedImage": "localhost/academy-w5-api:candidate-2c382c812f0f",
+  "migrationImage": "localhost/academy-w5-api:known-good-a5b3127494ec",
+  "pipelineImageId": "200d83bcb6ea4ae45751010b338088bf3b6553be2c0a300b6d0a79a97e5fa531",
   "mode": "LOCAL RECONCILE (not Argo CD): Recreate on this machine",
-  "storage": "C:\\Users\\5858vb\\BP\\Projects_SWEA\\Week5_Project\\.tmp\\release\\retained-data",
-  "serviceUrl": "http://127.0.0.1:53015",
-  "runtimeImageId": "sha256:772b23c5a9dd178ca5e6f9a2f9880ddc277a2d65c5745f71b9c5d200fb45f332",
+  "storage": "podman volume academy-w5-rel-fcb6925d-data",
+  "serviceUrl": "http://127.0.0.1:61794",
+  "runtimeImageId": "200d83bcb6ea4ae45751010b338088bf3b6553be2c0a300b6d0a79a97e5fa531",
   "ready": true,
   "healthRelease": "candidate"
 }

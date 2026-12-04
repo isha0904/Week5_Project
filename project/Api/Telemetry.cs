@@ -37,6 +37,23 @@ public static class Telemetry
         HttpMethods.IsPost(context.Request.Method)
         && context.Request.Path.StartsWithSegments("/api/sessions")
         && context.Request.Path.Value!.EndsWith("/actions", StringComparison.Ordinal);
+
+    /// <summary>
+    /// The traced game request kind: "start" (POST /api/sessions), "action" (POST …/actions),
+    /// "hint" (POST …/hint), or null for anything else (GETs, static files, health).
+    /// </summary>
+    public static string? KindOf(HttpContext context)
+    {
+        if (!HttpMethods.IsPost(context.Request.Method)) return null;
+        var path = context.Request.Path.Value ?? "";
+        if (path is "/api/sessions" or "/api/sessions/") return "start";
+        if (IsAction(context)) return "action";
+        if (path.StartsWith("/api/sessions/", StringComparison.Ordinal) && path.EndsWith("/hint", StringComparison.Ordinal)) return "hint";
+        return null;
+    }
+
+    /// <summary>Adds one bounded tag to the current game span (no request bodies, no state contents).</summary>
+    public static void Tag(string key, object? value) => Activity.Current?.SetTag(key, value);
 }
 
 /// <summary>Posts one bounded JSON record per span: tags only, never bodies or database content.</summary>

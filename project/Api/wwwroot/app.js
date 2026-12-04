@@ -3,16 +3,26 @@
 //
 // Moving a disc (button, click peg -> peg, or drag and drop) only REQUESTS the move. The disc slides
 // to its new peg after the server confirms it; a rejected move slides back (or shakes) and explains why.
-import { createSession, getBoard, loadSession, requestHint, sendMove, } from './client.js';
+import { createSession, listBoards, loadSession, requestHint, sendMove, } from './client.js';
+import { setEffects, setMusic, sfx } from './sound.js';
 function $(selector) {
     const element = document.querySelector(selector);
     if (!element)
         throw new Error(`Missing element ${selector}`);
     return element;
 }
-let board = null;
+let boards = []; // difficulty levels from GET /api/boards
+let board = null; // the board of the confirmed session (or the selected level before a game)
 let confirmed = null; // the last envelope the server confirmed
 let busy = false;
+/** Short level names by disc count. */
+export function levelLabel(b) {
+    const name = { 3: 'Classic', 4: 'Tricky', 5: 'Expert' }[b.discs] ?? 'Custom';
+    return `${name} · ${b.discs} discs`;
+}
+function boardFor(id) {
+    return boards.find((b) => b.id === id) ?? boards[0] ?? null;
+}
 // --- Saved session (reload recovery) -------------------------------------------------------------
 /** The only thing the browser keeps between page loads: the current session ID (never the state). */
 const SAVED_SESSION_KEY = 'hanoi.sessionId';
@@ -111,7 +121,6 @@ function discElement(disc) {
         el = document.createElement('div');
         el.className = 'disc';
         el.dataset.disc = String(disc);
-        el.style.width = `${25 + disc * 20}%`; // of the peg column: 45%, 65%, 85%, so discs scale with the screen
         el.textContent = String(disc);
         el.addEventListener('pointerdown', onPointerDown);
         discElements.set(disc, el);
@@ -136,13 +145,18 @@ function renderPegs(state) {
         el.classList.remove('dragging', 'moving', 'top', 'lifted');
     }
     const present = new Set();
+    const discs = board.discs;
+    $('.board-wrap').style.setProperty('--discs', String(discs)); // stack height fits the level
     for (const peg of board.pegs) {
         const stack = stacks.get(peg);
         if (!stack)
             continue;
         const onPeg = state?.pegs[peg] ?? [];
         for (const disc of onPeg) { // bottom first; the stack renders bottom-up (column-reverse)
-            stack.append(discElement(disc));
+            const el = discElement(disc);
+            el.style.width = `${30 + (disc / discs) * 60}%`; // of the peg column, so discs scale with the screen
+            el.dataset.shade = String(Math.round(((disc - 1) / Math.max(1, discs - 1)) * 4) + 1); // 1 light .. 5 dark
+            stack.append(el);
             present.add(disc);
         }
         const top = onPeg[onPeg.length - 1];
@@ -235,6 +249,7 @@ document.addEventListener('pointermove', (event) => {
             column.classList.remove('selected');
         drag.el.classList.remove('lifted');
         drag.el.classList.add('dragging');
+        sfx.pick(drag.disc);
     }
     drag.el.style.transform = `translate(${dx}px, ${dy}px)`;
     highlightDropTarget(pegAt(event.clientX, event.clientY));
@@ -262,9 +277,11 @@ function pegClicked(peg) {
     if (performance.now() < suppressClickUntil || !confirmed || !canMove())
         return;
     if (selected === null) {
-        if ((confirmed.state.pegs[peg] ?? []).length === 0)
+        const top = confirmed.state.pegs[peg]?.at(-1);
+        if (top === undefined)
             return; // nothing to pick up
         selected = peg;
+        sfx.pick(top);
     }
     else if (selected === peg) {
         selected = null; // put it back down
@@ -280,9 +297,11 @@ function pegClicked(peg) {
 // --- Page state ------------------------------------------------------------------------------------
 function render() {
     const s = confirmed?.state;
+    board = boardFor(confirmed?.boardId ?? $('#level').value);
     renderPegs(s);
     const show = (field, value) => { $(`[data-field="${field}"]`).textContent = value; };
     show('pegs', s && board ? pegsText(s, board.pegs) : '-');
+    show('optimal', board ? String(board.optimalMoves) : '-');
     show('movesRemaining', s ? String(s.movesRemaining) : '-');
     show('score', s ? String(s.score) : '-');
     show('status', s ? s.status : '-');
@@ -306,6 +325,8 @@ function renderResult(state) {
 /** Buttons are disabled while a request is in flight; move and hint buttons also once the game has ended. */
 function updateControls() {
     for (const button of document.querySelectorAll('button')) {
+        if (button.dataset.local !== undefined)
+            continue; // sound/music/copy never wait for the server
         const gameButton = button.dataset.move !== undefined || button.id === 'hint';
         button.disabled = busy || (gameButton && finished());
     }
@@ -359,6 +380,8 @@ async function perform(work, describe) {
         render();
     }
 }
+/** The last move that failed (rejected or not saved); sending it again is reported as a retry. */
+let lastFailedMove = null;
 /** Requests one move from the server (from any control). */
 async function requestMove(from, to) {
     if (!confirmed) {
@@ -372,21 +395,67 @@ async function requestMove(from, to) {
     const sessionId = confirmed.sessionId;
     const before = confirmed.state;
     const wasDragged = droppedDisc !== null;
-    const outcome = { illegal: false };
-    await perform(() => sendMove(sessionId, from, to, fail), (error) => {
+    const key = `${sessionId}:${from}-${to}`;
+    const retry = lastFailedMove === key;
+    const outcome = { illegal: false, failed: false };
+    await perform(() => sendMove(sessionId, from, to, fail, retry), (error) => {
+        outcome.failed = true;
         if (error.code !== 'ILLEGAL_ACTION')
             return error;
         outcome.illegal = true;
         return { ...error, message: `${explainRejection(before, from, to)} Nothing moved.` };
     });
-    if (outcome.illegal && !wasDragged)
-        shakeTop(from);
+    lastFailedMove = outcome.failed ? key : null;
+    if (outcome.illegal) {
+        sfx.illegal();
+        if (!wasDragged)
+            shakeTop(from);
+        return;
+    }
+    // Sounds follow the confirmed result only, timed to the end of the slide animation.
+    const after = confirmed?.state;
+    if (!after || after === before || after.movesRemaining === before.movesRemaining)
+        return;
+    const landing = motion ? (wasDragged ? 0.18 : 0.42) : 0;
+    const disc = after.pegs[to]?.at(-1);
+    if (disc !== undefined)
+        sfx.place(disc, landing);
+    if (after.status === 'won' && board)
+        sfx.win(board.initialMoves - after.movesRemaining === board.optimalMoves, landing + 0.15);
+    if (after.status === 'lost')
+        sfx.lose(landing + 0.15);
 }
 // --- Controls ----------------------------------------------------------------------------------------
 $('#new-game').addEventListener('click', () => {
     selected = null;
-    void perform(() => createSession());
+    const level = $('#level').value || 'reference';
+    void perform(() => createSession(level));
 });
+/** A resumed or reloaded game shows its own level in the picker. */
+function syncLevel() {
+    if (confirmed)
+        $('#level').value = confirmed.boardId;
+}
+// Choosing a level starts it straight away, unless a game is in progress (then New game starts it).
+$('#level').addEventListener('change', () => {
+    const level = $('#level').value;
+    if (confirmed && confirmed.state.status === 'playing' && confirmed.boardId !== level) {
+        clearHint();
+        $('#hint-result').hidden = false;
+        $('#hint-result').textContent = 'Your current game is kept. Press New game to start this level.';
+        return;
+    }
+    selected = null;
+    void perform(() => createSession(level));
+});
+function toggle(button, apply, onText, offText) {
+    const on = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(on));
+    button.textContent = on ? onText : offText;
+    apply(on);
+}
+$('#sound-toggle').addEventListener('click', (event) => toggle(event.currentTarget, setEffects, 'Sound on', 'Sound off'));
+$('#music-toggle').addEventListener('click', (event) => toggle(event.currentTarget, setMusic, 'Music on', 'Music off'));
 function resumeGame() {
     const input = $('#load-id');
     const id = input.value.trim();
@@ -397,6 +466,7 @@ function resumeGame() {
     selected = null;
     void perform(() => loadSession(id)).then(() => {
         if (confirmed?.sessionId === id) {
+            syncLevel();
             input.value = '';
             $('#resume').open = false;
         }
@@ -440,6 +510,7 @@ $('#hint').addEventListener('click', async () => {
         box.hidden = false;
         box.dataset.source = advice.source;
         if (advice.hint) {
+            sfx.hint();
             const { from, to } = advice.hint.action;
             box.textContent = `Hint (${advice.source}): ${from} -> ${to} - ${advice.hint.explanation}`;
             document.querySelector(`[data-move="${from}-${to}"]`)?.classList.add('suggested');
@@ -463,13 +534,18 @@ async function start() {
     if (window.matchMedia('(max-width: 600px)').matches)
         $('.about').open = false;
     try {
-        board = await getBoard();
+        boards = await listBoards();
     }
     catch (error) {
         showError(asShown(error));
         return;
     }
-    buildBoard(board);
+    const level = $('#level');
+    level.replaceChildren(...boards.map((b) => new Option(levelLabel(b), b.id)));
+    board = boards[0] ?? null;
+    if (!board)
+        return;
+    buildBoard(board); // every level uses the same three pegs
     render();
     const saved = savedSessionId();
     if (!saved)
@@ -480,5 +556,7 @@ async function start() {
         forgetSavedSession();
         return { ...error, message: `Saved session ${saved} was not found on the server. Start a New game.` };
     });
+    syncLevel();
+    render();
 }
 void start();
