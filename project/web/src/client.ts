@@ -79,12 +79,17 @@ export async function request<T>(path: string, body?: unknown, fail = false): Pr
   return data as T;
 }
 
-export async function getBoard(): Promise<Board> {
-  return await request<Board>('/api/boards/reference');
+/** The difficulty levels, easiest first ("reference" = 3 discs). */
+export async function listBoards(): Promise<Board[]> {
+  return await request<Board[]>('/api/boards');
 }
 
-export async function createSession(): Promise<Session> {
-  return await request<Session>('/api/sessions', { boardId: 'reference' });
+export async function getBoard(id = 'reference'): Promise<Board> {
+  return await request<Board>(`/api/boards/${encodeURIComponent(id)}`);
+}
+
+export async function createSession(boardId = 'reference'): Promise<Session> {
+  return await request<Session>('/api/sessions', { boardId });
 }
 
 export async function loadSession(sessionId: string): Promise<Session> {

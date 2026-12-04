@@ -32,11 +32,15 @@ export async function request(path, body, fail = false) {
     }
     return data;
 }
-export async function getBoard() {
-    return await request('/api/boards/reference');
+/** The difficulty levels, easiest first ("reference" = 3 discs). */
+export async function listBoards() {
+    return await request('/api/boards');
 }
-export async function createSession() {
-    return await request('/api/sessions', { boardId: 'reference' });
+export async function getBoard(id = 'reference') {
+    return await request(`/api/boards/${encodeURIComponent(id)}`);
+}
+export async function createSession(boardId = 'reference') {
+    return await request('/api/sessions', { boardId });
 }
 export async function loadSession(sessionId) {
     return await request(`/api/sessions/${encodeURIComponent(sessionId)}`);

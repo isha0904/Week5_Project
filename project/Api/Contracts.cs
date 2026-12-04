@@ -38,6 +38,25 @@ public static class ReferenceBoard
         OptimalBonus: 5);
 }
 
+/// <summary>
+/// Difficulty levels. "reference" (3 discs) is unchanged and remains the default used by the fixtures,
+/// the supplied scripts and the self-authored checks; the larger towers reuse the same rules.
+/// Move budgets leave room for mistakes; the shortest solution for n discs is 2^n - 1 moves.
+/// </summary>
+public static class Boards
+{
+    public static readonly IReadOnlyList<Board> All =
+    [
+        ReferenceBoard.Value,
+        new(Id: "tower-4", Name: "Tricky (4 discs)", Pegs: ["A", "B", "C"], Discs: 4, StartPeg: "A", GoalPeg: "C",
+            InitialMoves: 20, OptimalMoves: 15, SolveScore: 20, OptimalBonus: 10),
+        new(Id: "tower-5", Name: "Expert (5 discs)", Pegs: ["A", "B", "C"], Discs: 5, StartPeg: "A", GoalPeg: "C",
+            InitialMoves: 40, OptimalMoves: 31, SolveScore: 30, OptimalBonus: 15),
+    ];
+
+    public static Board? Find(string id) => All.FirstOrDefault(b => b.Id == id);
+}
+
 /// <summary>Rule adapter contract used by the routes. It knows nothing about HTTP or storage.</summary>
 public interface IGameRules
 {

@@ -86,5 +86,37 @@ Check((int)afterWin.StatusCode == 409, "move after the win returns 409");
 CheckError(await ReadJsonAsync(afterWin), "GAME_COMPLETE", "move after the win");
 Check(JsonNode.DeepEquals(won, await GetSessionAsync(client, id)), "GET after the completed-game move is unchanged");
 
+// --- Difficulty levels ----------------------------------------------------------------------------
+var boards = await ReadJsonAsync(await client.GetAsync("/api/boards"));
+Check(boards.AsArray().Select(b => b!["id"]!.GetValue<string>()).SequenceEqual(["reference", "tower-4", "tower-5"]),
+    "GET /api/boards lists reference, tower-4, tower-5");
+var unknownBoard = await client.PostAsJsonAsync("/api/sessions", new { boardId = "tower-9" });
+Check((int)unknownBoard.StatusCode == 404, "unknown board returns 404");
+CheckError(await ReadJsonAsync(unknownBoard), "NOT_FOUND", "unknown board");
+
+var four = await client.PostAsJsonAsync("/api/sessions", new { boardId = "tower-4" });
+Check((int)four.StatusCode == 201, "create tower-4 returns 201");
+var fourSession = await ReadJsonAsync(four);
+var fourId = fourSession["sessionId"]!.GetValue<string>();
+Check(Peg(fourSession, "A").SequenceEqual([4, 3, 2, 1]) && fourSession["state"]!["movesRemaining"]!.GetValue<int>() == 20,
+    "tower-4 starts with A[4,3,2,1] and 20 moves");
+
+static IEnumerable<(string, string)> Optimal(int n, string from, string to, string via) =>
+    n == 0 ? [] : Optimal(n - 1, from, via, to).Append((from, to)).Concat(Optimal(n - 1, via, to, from));
+
+var fourMoves = 0;
+foreach (var (from, to) in Optimal(4, "A", "C", "B"))
+{
+    var step = await MoveAsync(client, fourId, from, to);
+    if ((int)step.StatusCode == 200) fourMoves++;
+}
+var fourWon = await GetSessionAsync(client, fourId);
+Check(fourMoves == 15, "tower-4: all 15 shortest-solution moves accepted");
+Check(fourWon["state"]!["status"]!.GetValue<string>() == "won" && fourWon["state"]!["score"]!.GetValue<int>() == 30,
+    "tower-4: won with score 30 (20 + 10 bonus)");
+var fourHint = await client.PostAsJsonAsync($"/api/sessions/{fourId}/hint", new { });
+Check((int)fourHint.StatusCode == 200, "tower-4: hint after the win returns 200");
+Check(JsonNode.DeepEquals(fourWon, await GetSessionAsync(client, fourId)), "tower-4: hint did not change stored state");
+
 Console.WriteLine($"PASS HTTP integration tests (session {id})");
 return 0;
