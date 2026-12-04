@@ -29,16 +29,21 @@ if (migrate) return await Plumbing.MigrateAsync(app);
 var environment = app.Configuration["LAB_ENV"] ?? "local";
 app.UseLabHeaders(Release, environment);
 
-// Action telemetry wraps the error mapping, so a failed save is already a 500 when it is tagged.
+// Game telemetry wraps the error mapping, so a failed save is already a 500 when it is tagged.
+// One span per game request: game.start (new session), game.action (move), game.hint (advice).
+// Routes add bounded game tags (level, move, result, code) to the current span.
 app.Use(async (context, next) =>
 {
-    if (!Telemetry.IsAction(context))
+    var kind = Telemetry.KindOf(context);
+    if (kind is null)
     {
         await next(context);
         return;
     }
 
-    using var action = Telemetry.Actions.StartActivity("game.action");
+    using var action = Telemetry.Actions.StartActivity($"game.{kind}");
+    action?.SetTag("kind", kind);
+    if (context.Request.Headers["X-Retry"] == "1") action?.SetTag("retry", true); // player re-sent a failed move
     var timer = Stopwatch.StartNew();
     await next(context);
 

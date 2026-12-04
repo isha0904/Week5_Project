@@ -153,12 +153,73 @@ def cmd_browser_test(args):
 
 
 # --------------------------------------------------------------------------- telemetry
+def start_observability(ws, procs):
+    """The supplied Loki + Grafana pod (run.py start_observability, unchanged), provisioned from this project's
+    grafana/ folder instead of the course package: the supplied datasource and 'Hint request evidence' dashboard
+    (copied unchanged) plus the 'Tower of Hanoi · Game overview' dashboard (tools/make_dashboard.py)."""
+    original = w.PACKAGE
+    w.PACKAGE = PROJECT  # start_observability mounts <PACKAGE>/grafana/provisioning and /dashboards read-only
+    try:
+        return supplied_run.start_observability(ws, procs)
+    finally:
+        w.PACKAGE = original
+
+
+OPTIMAL_3 = [("A", "C"), ("A", "B"), ("C", "B"), ("A", "C"), ("B", "A"), ("B", "C"), ("A", "C")]
+
+
+def optimal(n, src="A", dst="C", via="B"):
+    return [] if n == 0 else optimal(n - 1, src, via, dst) + [(src, dst)] + optimal(n - 1, via, dst, src)
+
+
+def sample_traffic(base):
+    """A few realistic games through the real API, so the dashboard has something to show."""
+    def start(board):
+        return w.http("POST", base + "/api/sessions", {"boardId": board})[2]["sessionId"]
+
+    def hint(sid):
+        return w.http("POST", f"{base}/api/sessions/{sid}/hint", {})
+
+    # Classic: a hint, an illegal move, a failed save then a retry of the same move, then the shortest win.
+    sid = start("reference")
+    hint(sid)
+    move(base, sid, "A", "C")
+    move(base, sid, "A", "C")                                              # 409 ILLEGAL_ACTION (disc 2 onto 1)
+    move(base, sid, "A", "B", headers={"X-Training-Failure": "after-write"})  # 500 SAVE_FAILED
+    move(base, sid, "A", "B", headers={"X-Retry": "1"})                    # the player retries: accepted
+    for src, dst in OPTIMAL_3[2:]:
+        move(base, sid, src, dst)
+    move(base, sid, "C", "A")                                              # 409 GAME_COMPLETE
+    # Classic: out of moves (a loss), with a malformed request on the way.
+    sid = start("reference")
+    w.http("POST", f"{base}/api/sessions/{sid}/actions", raw="{")          # 400 INVALID_REQUEST
+    for _ in range(5):
+        move(base, sid, "A", "B")
+        move(base, sid, "B", "A")
+    # Tricky: the 15-move shortest solution with two hints.
+    sid = start("tower-4")
+    hint(sid)
+    for i, (src, dst) in enumerate(optimal(4)):
+        if i == 7:
+            hint(sid)
+        move(base, sid, src, dst)
+    # Expert: started, a few moves and an empty-peg mistake, left in progress.
+    sid = start("tower-5")
+    for src, dst in optimal(5)[:6]:
+        move(base, sid, src, dst)
+    move(base, sid, "B", "B")                                              # 409 ILLEGAL_ACTION (same peg)
+    hint(sid)
+    w.http("POST", base + "/api/sessions", {"boardId": "tower-9"})         # 404 NOT_FOUND (unknown level)
+    w.say("sample traffic: 4 games (Classic win, Classic loss, Tricky win, Expert in progress), hints, "
+          "illegal/malformed/after-completion moves, a failed save and a retry")
+
+
 def cmd_telemetry(args):
     ws = w.new_workspace(args.workspace)
     spans = os.path.join(ws, "action-spans.jsonl")
     with w.Processes() as procs:
         obs = None if args.no_containers else (
-            supplied_run.start_observability(ws, procs) if supplied_run.podman_ok() else None)
+            start_observability(ws, procs) if supplied_run.podman_ok() else None)
         if obs is None:
             w.say("  NOTE: Loki/Grafana unavailable: using the LOCAL MOCK query. This is NOT Grafana evidence.")
         try:
@@ -215,8 +276,11 @@ def cmd_telemetry(args):
             passed = report("", checks)
             w.say(f"evidence: {ws}/api.log, {spans}, {ws}/grafana-query.json ({query['mode']})")
             w.say(f"{'PASS' if passed else 'FAIL'} request-filtered data-source check ({LABEL})")
+            if args.sample_traffic:
+                sample_traffic(stack.base)
             if obs:
                 w.say(f"Grafana: {obs['grafana']}/d/academy-w5-hints?var-request_id={request_id}&from=now-15m&to=now")
+                w.say(f"Game overview dashboard: {obs['grafana']}/d/academy-hanoi-overview?from=now-30m&to=now&refresh=10s")
             w.say(f"Browser: {stack.base}/ (New game, A->C, tick Fail next save, A->B; correlate that request ID)")
             if not args.no_wait:
                 w.wait_forever("Running. Record the view, then stop with Ctrl+C.")
@@ -282,6 +346,8 @@ def main():
     parser.add_argument("--port", type=int, help="API port")
     parser.add_argument("--no-containers", action="store_true", help="telemetry: skip Loki/Grafana (local mock)")
     parser.add_argument("--no-wait", action="store_true", help="telemetry: exit after the checks")
+    parser.add_argument("--sample-traffic", action="store_true",
+                        help="telemetry: after the check, play a few sample games so the game-overview dashboard has data")
     args = parser.parse_args()
     if args.command != "release-check":
         w.which_or_fail("dotnet", "Install the .NET SDK 10.")

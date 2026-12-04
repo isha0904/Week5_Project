@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Academy.Rules;
 
 namespace Academy.Api;
@@ -33,6 +34,7 @@ public static class Routes
         if (!RequestParser.TryGetString(body.Value, "boardId", out var boardId))
             return Error(context, 400, "INVALID_REQUEST", "boardId must be a string.");
         if (Boards.Find(boardId) is not { } board) return Error(context, 404, "NOT_FOUND", "Board not found");
+        Telemetry.Tag("boardId", board.Id);
 
         var session = new Session(Guid.NewGuid().ToString("N"), boardId, rules.Start(board));
 
@@ -72,12 +74,18 @@ public static class Routes
         var failAfterWrite = failures.Requested(context);
 
         var board = Boards.Find(session.BoardId) ?? ReferenceBoard.Value;
+        Telemetry.Tag("boardId", board.Id);
+        Telemetry.Tag("move", $"{from}-{to}");
         var result = rules.Apply(board, session.State, new MoveAction(type, from, to));
 
         if (!result.Accepted) return Error(context, 409, result.Reason!, "Move rejected; confirmed state is unchanged.");
 
         var updated = session with { State = result.State };
         await store.SaveAsync(updated, failAfterWrite);
+        // Tagged only after the save committed, so a failed save never reports a win.
+        Telemetry.Tag("gameStatus", updated.State.Status);
+        Telemetry.Tag("movesRemaining", updated.State.MovesRemaining);
+        Telemetry.Tag("score", updated.State.Score);
         return Results.Ok(updated);
     }
 
@@ -92,18 +100,23 @@ public static class Routes
         if (session is null) return Error(context, 404, "NOT_FOUND", "Session not found");
 
         var board = Boards.Find(session.BoardId) ?? ReferenceBoard.Value;
+        Telemetry.Tag("boardId", board.Id);
         var stateVersion = board.InitialMoves - session.State.MovesRemaining;
         var reply = await hints.AskAsync(board, session.State, stateVersion, context.TraceIdentifier);
         if (reply is null)
             return Error(context, 503, "HINT_UNAVAILABLE", "The hint service is unavailable; game state is unchanged.");
 
+        Telemetry.Tag("hintSource", reply["source"] is JsonValue source && source.TryGetValue<string>(out var s) ? s : "unknown"); // model | fallback
         reply["requestId"] = context.TraceIdentifier;
         return Results.Json(reply);
     }
 
     /// <summary>Every error carries code, message and the request's correlation ID.</summary>
-    public static IResult Error(HttpContext context, int status, string code, string message) =>
-        Results.Json(new ErrorBody(code, message, context.TraceIdentifier), SessionMapping.Json, statusCode: status);
+    public static IResult Error(HttpContext context, int status, string code, string message)
+    {
+        Telemetry.Tag("code", code); // ILLEGAL_ACTION, INVALID_REQUEST, GAME_COMPLETE, NOT_FOUND, SAVE_FAILED, …
+        return Results.Json(new ErrorBody(code, message, context.TraceIdentifier), SessionMapping.Json, statusCode: status);
+    }
 }
 
 /// <summary>Supplied parser: reads a JSON object body and checks field kinds.</summary>

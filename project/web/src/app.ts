@@ -392,6 +392,9 @@ async function perform(work: () => Promise<Session>, describe?: (error: ShownErr
   }
 }
 
+/** The last move that failed (rejected or not saved); sending it again is reported as a retry. */
+let lastFailedMove: string | null = null;
+
 /** Requests one move from the server (from any control). */
 async function requestMove(from: string, to: string): Promise<void> {
   if (!confirmed) { showError({ code: 'NO_SESSION', message: 'Start a New game or resume a saved game first.' }); return; }
@@ -402,12 +405,16 @@ async function requestMove(from: string, to: string): Promise<void> {
   const sessionId = confirmed.sessionId;
   const before = confirmed.state;
   const wasDragged = droppedDisc !== null;
-  const outcome = { illegal: false };
-  await perform(() => sendMove(sessionId, from, to, fail), (error) => {
+  const key = `${sessionId}:${from}-${to}`;
+  const retry = lastFailedMove === key;
+  const outcome = { illegal: false, failed: false };
+  await perform(() => sendMove(sessionId, from, to, fail, retry), (error) => {
+    outcome.failed = true;
     if (error.code !== 'ILLEGAL_ACTION') return error;
     outcome.illegal = true;
     return { ...error, message: `${explainRejection(before, from, to)} Nothing moved.` };
   });
+  lastFailedMove = outcome.failed ? key : null;
   if (outcome.illegal) {
     sfx.illegal();
     if (!wasDragged) shakeTop(from);
