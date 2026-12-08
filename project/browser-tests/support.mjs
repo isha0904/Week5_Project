@@ -80,6 +80,7 @@ export function hanoiPage(page) {
     [...document.querySelectorAll('.disc')].every((d) => d.getAnimations().every((a) => a.playState !== 'running')));
   /** Drags the top disc of `from` onto peg `to` with the mouse. */
   const dragDisc = async (from, to) => {
+    await page.locator('.board').scrollIntoViewIfNeeded(); // mouse coordinates are viewport-relative
     await settled();
     const disc = page.locator(`.peg[data-peg="${from}"] .disc.top`);
     const source = await disc.boundingBox();

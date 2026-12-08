@@ -456,10 +456,17 @@ $('#level').addEventListener('change', () => {
   void perform(() => createSession(level));
 });
 
+/** Sets a button's text label, keeping its icon (the text lives in a .label span when the button has one). */
+function setLabel(button: HTMLElement, text: string): void {
+  const label = button.querySelector('.label');
+  if (label) label.textContent = text;
+  else button.textContent = text;
+}
+
 function toggle(button: HTMLButtonElement, apply: (on: boolean) => void, onText: string, offText: string): void {
   const on = button.getAttribute('aria-pressed') !== 'true';
   button.setAttribute('aria-pressed', String(on));
-  button.textContent = on ? onText : offText;
+  setLabel(button, on ? onText : offText);
   apply(on);
 }
 $('#sound-toggle').addEventListener('click', (event) =>
@@ -488,12 +495,12 @@ $('#copy-id').addEventListener('click', async () => {
   if (!id) return;
   try {
     await navigator.clipboard.writeText(id);
-    button.textContent = 'Copied';
+    setLabel(button, 'Copied');
   } catch {
     $<HTMLInputElement>('#session-id').select(); // clipboard blocked: select it so Ctrl+C works
-    button.textContent = 'Press Ctrl+C';
+    setLabel(button, 'Press Ctrl+C');
   }
-  setTimeout(() => { button.textContent = 'Copy'; }, 1500);
+  setTimeout(() => { setLabel(button, 'Copy'); }, 1500);
 });
 $('#load-id').addEventListener('keydown', (event) => { if (event.key === 'Enter') resumeGame(); });
 
