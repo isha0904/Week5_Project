@@ -448,10 +448,18 @@ $('#level').addEventListener('change', () => {
     selected = null;
     void perform(() => createSession(level));
 });
+/** Sets a button's text label, keeping its icon (the text lives in a .label span when the button has one). */
+function setLabel(button, text) {
+    const label = button.querySelector('.label');
+    if (label)
+        label.textContent = text;
+    else
+        button.textContent = text;
+}
 function toggle(button, apply, onText, offText) {
     const on = button.getAttribute('aria-pressed') !== 'true';
     button.setAttribute('aria-pressed', String(on));
-    button.textContent = on ? onText : offText;
+    setLabel(button, on ? onText : offText);
     apply(on);
 }
 $('#sound-toggle').addEventListener('click', (event) => toggle(event.currentTarget, setEffects, 'Sound on', 'Sound off'));
@@ -480,13 +488,13 @@ $('#copy-id').addEventListener('click', async () => {
         return;
     try {
         await navigator.clipboard.writeText(id);
-        button.textContent = 'Copied';
+        setLabel(button, 'Copied');
     }
     catch {
         $('#session-id').select(); // clipboard blocked: select it so Ctrl+C works
-        button.textContent = 'Press Ctrl+C';
+        setLabel(button, 'Press Ctrl+C');
     }
-    setTimeout(() => { button.textContent = 'Copy'; }, 1500);
+    setTimeout(() => { setLabel(button, 'Copy'); }, 1500);
 });
 $('#load-id').addEventListener('keydown', (event) => { if (event.key === 'Enter')
     resumeGame(); });
