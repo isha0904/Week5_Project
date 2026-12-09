@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Academy.Rules;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
@@ -46,18 +47,34 @@ public static class SessionMapping
     /// <summary>Web defaults: camelCase names, so every GameState field round-trips.</summary>
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    // Player metadata is kept in StateJson next to the state fields, so the Sessions table (and the
+    // InitialSessions migration) stay unchanged. GameState ignores these extra properties when read.
+    private const string PlayerKey = "player";
+    private const string CreatedKey = "createdAt";
+
     public static SessionRow ToRow(Session session)
     {
+        var json = JsonSerializer.SerializeToNode(session.State, Json)!.AsObject();
+        if (session.PlayerName is not null) json[PlayerKey] = session.PlayerName;
+        if (session.CreatedAt is not null) json[CreatedKey] = session.CreatedAt;
         return new SessionRow
         {
             SessionId = session.SessionId,
             BoardId = session.BoardId,
-            StateJson = JsonSerializer.Serialize(session.State, Json),
+            StateJson = json.ToJsonString(Json),
         };
     }
 
-    public static Session FromRow(SessionRow row) =>
-        new(row.SessionId, row.BoardId,
-            JsonSerializer.Deserialize<GameState>(row.StateJson, Json)
-                ?? throw new InvalidOperationException($"Session {row.SessionId} has empty state."));
+    public static Session FromRow(SessionRow row)
+    {
+        var json = JsonNode.Parse(row.StateJson)?.AsObject()
+            ?? throw new InvalidOperationException($"Session {row.SessionId} has empty state.");
+        var player = json[PlayerKey]?.GetValue<string>();
+        var created = json[CreatedKey]?.GetValue<string>();
+        json.Remove(PlayerKey);
+        json.Remove(CreatedKey);
+        var state = json.Deserialize<GameState>(Json)
+            ?? throw new InvalidOperationException($"Session {row.SessionId} has empty state.");
+        return new Session(row.SessionId, row.BoardId, state, player, created);
+    }
 }

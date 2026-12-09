@@ -30,6 +30,37 @@ export interface Session {
   boardId: string;
   state: GameState;
   id: string;
+  /** Present for named games (on the leaderboard); absent for guest games and older games. */
+  playerName?: string;
+  createdAt?: string;
+}
+
+export type Star = 'gold' | 'blue';
+
+export interface LeaderboardEntry {
+  rank: number;
+  player: string;
+  wins: number;
+  goldStars: number;
+  blueStars: number;
+  totalScore: number;
+  bestScore: number;
+  games: number;
+}
+
+export interface Leaderboard {
+  boardId: string;
+  entries: LeaderboardEntry[];
+}
+
+export interface PlayerGame {
+  sessionId: string;
+  boardId: string;
+  status: Status;
+  movesRemaining: number;
+  score: number;
+  star: Star | null;
+  createdAt: string | null;
 }
 
 export interface Move {
@@ -89,8 +120,21 @@ export async function getBoard(id = 'reference'): Promise<Board> {
   return await request<Board>(`/api/boards/${encodeURIComponent(id)}`);
 }
 
-export async function createSession(boardId = 'reference'): Promise<Session> {
-  return await request<Session>('/api/sessions', { boardId });
+/** Starts a game; with a player name it is linked to that name and counts on the leaderboard. */
+export async function createSession(boardId = 'reference', playerName = ''): Promise<Session> {
+  const body: { boardId: string; playerName?: string } = { boardId };
+  if (playerName.trim()) body.playerName = playerName.trim();
+  return await request<Session>('/api/sessions', body);
+}
+
+/** Top named players (by total score), optionally for one level. */
+export async function getLeaderboard(boardId = ''): Promise<Leaderboard> {
+  return await request<Leaderboard>(`/api/leaderboard${boardId ? `?boardId=${encodeURIComponent(boardId)}` : ''}`);
+}
+
+/** A player's games, newest first, so any of them can be resumed by its game ID. */
+export async function getPlayerGames(name: string): Promise<PlayerGame[]> {
+  return await request<PlayerGame[]>(`/api/players/${encodeURIComponent(name)}/games`);
 }
 
 export async function loadSession(sessionId: string): Promise<Session> {

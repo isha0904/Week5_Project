@@ -5,7 +5,8 @@
 // to its new peg after the server confirms it; a rejected move slides back (or shakes) and explains why.
 import {
   type Board, type GameState, type Session,
-  createSession, listBoards, loadSession, requestHint, sendMove,
+  type Leaderboard, type PlayerGame,
+  createSession, getLeaderboard, getPlayerGames, listBoards, loadSession, requestHint, sendMove,
 } from './client.js';
 import { setEffects, setMusic, sfx } from './sound.js';
 
@@ -66,11 +67,15 @@ function canMove(): boolean {
 }
 
 /** Completion message for a finished game, derived from the confirmed state only. */
-export function completionText(state: GameState, b: Board): string {
+export function completionText(state: GameState, b: Board, player?: string): string {
   const used = b.initialMoves - state.movesRemaining;
   if (state.status === 'won') {
-    const shortest = used === b.optimalMoves ? ' (shortest!)' : '';
-    return `Solved in ${used} moves${shortest}: score ${state.score}. Start a New game to play again.`;
+    const best = used === b.optimalMoves;
+    const shortest = best ? ' (shortest!)' : '';
+    const star = player
+      ? ` ★ ${best ? 'Gold' : 'Blue'} star for ${player}!`
+      : ' Enter your name before a New game to earn a star on the leaderboard.';
+    return `Solved in ${used} moves${shortest}: score ${state.score}.${star} Start a New game to play again.`;
   }
   const onGoal = (state.pegs[b.goalPeg] ?? []).length;
   return `Out of moves: ${onGoal} of ${b.discs} discs on ${b.goalPeg}. Start a New game to try again.`;
@@ -333,8 +338,132 @@ function renderResult(state: GameState | undefined): void {
   }
   box.hidden = false;
   box.className = `result ${state.status}`;
-  box.textContent = completionText(state, board);
+  box.textContent = completionText(state, board, confirmed?.playerName);
 }
+
+// --- Player name, leaderboard and "My games" -------------------------------------------------------
+
+/** The player's chosen name (a label, not an account). Kept in the browser so it is remembered. */
+const PLAYER_KEY = 'hanoi.playerName';
+
+function playerName(): string {
+  return $<HTMLInputElement>('#player-name').value.trim().replace(/\s+/g, ' ');
+}
+
+function rememberPlayerName(): void {
+  try {
+    const name = playerName();
+    if (name) localStorage.setItem(PLAYER_KEY, name); else localStorage.removeItem(PLAYER_KEY);
+  } catch { /* storage unavailable: the name is just not remembered */ }
+}
+
+const LEVEL_SHORT: Record<string, string> = { reference: 'Classic', 'tower-4': 'Tricky', 'tower-5': 'Expert' };
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text; // always textContent: names are user input
+  return node;
+}
+
+function renderLeaderboard(view: Leaderboard): void {
+  const me = playerName().toLowerCase();
+  const list = $('#lb-list');
+  list.replaceChildren(...view.entries.map((e) => {
+    const row = el('li', 'lb-row' + (me && e.player.toLowerCase() === me ? ' me' : ''));
+    row.dataset.rank = String(e.rank);
+    row.dataset.player = e.player;
+    const stars = el('span', 'lb-stars');
+    stars.title = `${e.goldStars} gold (shortest), ${e.blueStars} blue (within the moves), ${e.wins} wins`;
+    const gold = el('span', '', ''); gold.append(el('span', 'star gold', '★'), ` ${e.goldStars}`);
+    const blue = el('span', '', ''); blue.append(el('span', 'star blue', '★'), ` ${e.blueStars}`);
+    gold.dataset.gold = String(e.goldStars);
+    blue.dataset.blue = String(e.blueStars);
+    stars.append(gold, blue);
+    const score = el('span', 'lb-score', String(e.totalScore));
+    score.title = `Total score (best game ${e.bestScore})`;
+    row.append(el('span', 'lb-rank', String(e.rank)), el('span', 'lb-name', e.player), stars, score);
+    return row;
+  }));
+  $('#lb-empty').hidden = view.entries.length > 0;
+}
+
+/** "Classic · playing · 9 moves left · score 0 ★" as DOM nodes (text only). */
+function gameMeta(boardId: string, status: string, moves: number, score: number, star: string | null): Node[] {
+  const nodes: Node[] = [el('b', '', LEVEL_SHORT[boardId] ?? boardId), document.createTextNode(` · ${status} · ${moves} moves left · score ${score}`)];
+  if (star) nodes.push(el('span', `star ${star}`, ' ★'));
+  return nodes;
+}
+
+/** Keeps the current game's "My games" row in step with every confirmed move (no extra request). */
+function updateCurrentGameRow(): void {
+  if (!confirmed) return;
+  const row = document.querySelector<HTMLElement>(`#my-games button[data-resume="${confirmed.sessionId}"]`)?.closest('.my-game');
+  const meta = row?.querySelector<HTMLElement>('.meta');
+  if (!meta) return;
+  const s = confirmed.state;
+  const b = boardFor(confirmed.boardId);
+  const star = s.status === 'won' && b ? (b.initialMoves - s.movesRemaining === b.optimalMoves ? 'gold' : 'blue') : null;
+  meta.replaceChildren(...gameMeta(confirmed.boardId, s.status, s.movesRemaining, s.score, star));
+}
+
+function renderMyGames(games: PlayerGame[] | null): void {
+  const name = playerName();
+  const you = $('#lb-you');
+  you.replaceChildren();
+  if (name) you.append('Playing as ', el('strong', '', name), '. New games are saved under this name.');
+  else you.textContent = 'Playing as a guest: guest games are not on the leaderboard.';
+  const list = $('#my-games');
+  const empty = $('#my-games-empty');
+  if (!name || !games) {
+    list.replaceChildren();
+    empty.hidden = false;
+    empty.textContent = 'Enter your name to see your saved games here.';
+    return;
+  }
+  list.replaceChildren(...games.map((g) => {
+    const item = el('li', 'my-game' + (confirmed?.sessionId === g.sessionId ? ' current' : ''));
+    const meta = el('span', 'meta');
+    meta.dataset.board = g.boardId;
+    meta.append(...gameMeta(g.boardId, g.status, g.movesRemaining, g.score, g.star));
+    const resume = el('button', '', confirmed?.sessionId === g.sessionId ? 'Playing' : 'Resume');
+    resume.type = 'button';
+    resume.dataset.resume = g.sessionId;
+    resume.title = `Resume game ${g.sessionId}`;
+    item.append(meta, resume);
+    return item;
+  }));
+  empty.hidden = games.length > 0;
+  empty.textContent = 'No saved games yet under this name.';
+  updateControls();
+}
+
+/** Reloads the leaderboard and "My games" from the server (both are read-only GETs). */
+async function refreshSidebar(): Promise<void> {
+  try {
+    renderLeaderboard(await getLeaderboard($<HTMLSelectElement>('#lb-level').value));
+  } catch { /* the board stays as it was; the game itself is unaffected */ }
+  const name = playerName();
+  try {
+    renderMyGames(name ? await getPlayerGames(name) : null);
+  } catch {
+    renderMyGames(null);
+  }
+}
+
+let nameTimer: number | undefined;
+$('#player-name').addEventListener('input', () => {
+  window.clearTimeout(nameTimer);
+  nameTimer = window.setTimeout(() => { rememberPlayerName(); void refreshSidebar(); }, 400);
+});
+$('#lb-level').addEventListener('change', () => void refreshSidebar());
+$('#my-games').addEventListener('click', (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-resume]');
+  const id = button?.dataset.resume;
+  if (!id || id === confirmed?.sessionId) return;
+  selected = null;
+  void perform(() => loadSession(id)).then(() => syncLevel());
+});
 
 /** Buttons are disabled while a request is in flight; move and hint buttons also once the game has ended. */
 function updateControls(): void {
@@ -379,10 +508,17 @@ function clearHint(): void {
 async function perform(work: () => Promise<Session>, describe?: (error: ShownError) => ShownError): Promise<void> {
   setBusy(true);
   showError(null);
+  const before = confirmed;
   try {
     confirmed = await work();
     rememberSession(confirmed);
     clearHint(); // advice was for the previous state
+    // A new or resumed game, or a game that just ended, changes the leaderboard and "My games".
+    if (confirmed.sessionId !== before?.sessionId || confirmed.state.status !== before.state.status) {
+      void refreshSidebar();
+    } else {
+      updateCurrentGameRow();
+    }
   } catch (error) {
     const shown = asShown(error);
     showError(describe ? describe(shown) : shown); // recoverable: the previous confirmed state stays on screen
@@ -435,7 +571,8 @@ async function requestMove(from: string, to: string): Promise<void> {
 $('#new-game').addEventListener('click', () => {
   selected = null;
   const level = $<HTMLSelectElement>('#level').value || 'reference';
-  void perform(() => createSession(level));
+  rememberPlayerName();
+  void perform(() => createSession(level, playerName()));
 });
 
 /** A resumed or reloaded game shows its own level in the picker. */
@@ -453,7 +590,8 @@ $('#level').addEventListener('change', () => {
     return;
   }
   selected = null;
-  void perform(() => createSession(level));
+  rememberPlayerName();
+  void perform(() => createSession(level, playerName()));
 });
 
 /** Sets a button's text label, keeping its icon (the text lives in a .label span when the button has one). */
@@ -542,6 +680,10 @@ $('#hint').addEventListener('click', async () => {
 async function start(): Promise<void> {
   // Small screens start with How to play collapsed so the board is visible straight away.
   if (window.matchMedia('(max-width: 600px)').matches) $<HTMLDetailsElement>('.about').open = false;
+  try { $<HTMLInputElement>('#player-name').value = localStorage.getItem(PLAYER_KEY) ?? ''; } catch { /* no storage */ }
+  void refreshSidebar();
+  // Other players' wins appear without a reload (read-only GET, paused while the tab is hidden).
+  window.setInterval(() => { if (!document.hidden) void refreshSidebar(); }, 15000);
   try {
     boards = await listBoards();
   } catch (error) {

@@ -28,7 +28,10 @@ import sys
 import time
 
 sys.dont_write_bytecode = True
-PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for _stream in (sys.stdout, sys.stderr):  # Windows consoles may not encode ★ and similar: replace, never crash
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(errors="replace")
+PROJECT =os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACKAGE = os.environ.get("W5_PACKAGE")
 if not PACKAGE or not os.path.isfile(os.path.join(PACKAGE, "run.py")):
     print("FAIL set W5_PACKAGE to the integrated-release folder (it must contain run.py and release.py).")
@@ -111,12 +114,27 @@ def cmd_rehearse(args):
         summary["hintPassed"], summary["hintEvidence"] = hint_checks(stack)
         summary["browserPassed"] = browser_checks(stack)
         sid = summary["hintEvidence"]["sessionId"]
+        # A named game (player + leaderboard) must survive the restart too.
+        _, _, named = w.http("POST", stack.base + "/api/sessions", {"boardId": "reference", "playerName": "Rehearsal"})
+        named_id = named["sessionId"]
+        for src, dst in OPTIMAL_3:
+            move(stack.base, named_id, src, dst)
         _, _, before = w.http("GET", f"{stack.base}/api/sessions/{sid}")
+        _, _, named_before = w.http("GET", f"{stack.base}/api/sessions/{named_id}")
+        _, _, board_before = w.http("GET", f"{stack.base}/api/leaderboard")
         stack.restart_api()
         _, _, reloaded = w.http("GET", f"{stack.base}/api/sessions/{sid}")
-        summary["retainedAfterRestart"] = reloaded == before
-        summary["restart"] = {"before": before, "after": reloaded}
-        w.say(f"  {'ok  ' if summary['retainedAfterRestart'] else 'FAIL'} restart: GET {sid} equals the last confirmed state")
+        _, _, named_after = w.http("GET", f"{stack.base}/api/sessions/{named_id}")
+        _, _, board_after = w.http("GET", f"{stack.base}/api/leaderboard")
+        named_ok = named_after == named_before and (named_after or {}).get("playerName") == "Rehearsal"
+        board_ok = board_after == board_before and any(
+            e.get("player") == "Rehearsal" and e.get("goldStars") == 1 for e in (board_after or {}).get("entries", []))
+        summary["retainedAfterRestart"] = reloaded == before and named_ok and board_ok
+        summary["restart"] = {"before": before, "after": reloaded, "namedBefore": named_before, "namedAfter": named_after,
+                              "leaderboardBefore": board_before, "leaderboardAfter": board_after}
+        w.say(f"  {'ok  ' if reloaded == before else 'FAIL'} restart: GET {sid} equals the last confirmed state")
+        w.say(f"  {'ok  ' if named_ok else 'FAIL'} restart: named game {named_id} (player Rehearsal, won) is unchanged")
+        w.say(f"  {'ok  ' if board_ok else 'FAIL'} restart: leaderboard is unchanged (Rehearsal, 1 gold star)")
     w.write_json(os.path.join(ws, "rehearsal.json"), summary)
     passed = (summary["httpTestsExit"] == 0 and summary["hintPassed"] and summary["retainedAfterRestart"]
               and summary["browserPassed"] is not False)
@@ -281,6 +299,17 @@ def cmd_telemetry(args):
             if obs:
                 w.say(f"Grafana: {obs['grafana']}/d/academy-w5-hints?var-request_id={request_id}&from=now-15m&to=now")
                 w.say(f"Game overview dashboard: {obs['grafana']}/d/academy-hanoi-overview?from=now-30m&to=now&refresh=10s")
+                if args.capture:
+                    time.sleep(8)  # let Loki make the latest records queryable
+                    out = os.path.abspath(args.capture)
+                    os.makedirs(out, exist_ok=True)
+                    shot = subprocess.run(["node", os.path.join(PROJECT, "tools", "capture-grafana.mjs"), obs["grafana"],
+                                           request_id, out], cwd=PROJECT, capture_output=True, text=True,
+                                          encoding="utf-8", errors="replace")
+                    print((shot.stdout + shot.stderr).rstrip())
+                    w.say(f"screenshots: {out} (exit {shot.returncode})")
+            elif args.capture:
+                w.say("  SKIP capture: Grafana is not running (no Podman), so there is nothing to screenshot")
             w.say(f"Browser: {stack.base}/ (New game, A->C, tick Fail next save, A->B; correlate that request ID)")
             if not args.no_wait:
                 w.wait_forever("Running. Record the view, then stop with Ctrl+C.")
@@ -348,6 +377,9 @@ def main():
     parser.add_argument("--no-wait", action="store_true", help="telemetry: exit after the checks")
     parser.add_argument("--sample-traffic", action="store_true",
                         help="telemetry: after the check, play a few sample games so the game-overview dashboard has data")
+    parser.add_argument("--capture", metavar="DIR",
+                        help="telemetry: save screenshots of the Grafana views into DIR (needs Podman), "
+                             "then continue (use with --no-wait to exit afterwards)")
     args = parser.parse_args()
     if args.command != "release-check":
         w.which_or_fail("dotnet", "Install the .NET SDK 10.")

@@ -18,6 +18,7 @@ larger disc never goes on a smaller one. There are three levels:
 
 | Control | What it does |
 |---|---|
+| **Your name** | Optional label (1–20 letters, digits, spaces or `. _ ' -`), remembered in `localStorage` key `hanoi.playerName`. New games are linked to it and count on the leaderboard; empty = guest game |
 | **Level** | Picks the tower. Choosing it starts that level, unless a game is in progress (then press New game) |
 | **New game** | Creates a **new** session (a new ID) on the chosen level. Earlier sessions stay stored |
 | **Sound on/off**, **Music off/on** | Synthesised sound effects (on by default) and an ambient soundtrack (off by default). Nothing is stored |
@@ -29,6 +30,8 @@ larger disc never goes on a smaller one. There are three levels:
 | **Hint** | Advice for the stored state. Highlights the suggested button and target peg, and never moves a disc |
 | **Developer tools** (collapsed) | Shows the stored pegs and the **Fail next save** training hook (the next move returns 500 `SAVE_FAILED`, for request-ID tracing; needs `TRAINING_FAILURES=1`, which `run.py` sets) |
 | Page reload | Reloads the last session from the server (only its ID is kept in `localStorage` key `hanoi.sessionId`) |
+| **Leaderboard** (sidebar; below the game on narrow screens) | Top 10 named players by total score, then gold stars, then wins; level filter; your row highlighted. **Gold ★** = won in the shortest moves, **blue ★** = won within the move budget. Refreshes after each finished game and every 15 s |
+| **My games** (under the leaderboard) | The current name's games, newest first, each with **Resume** (loads it by game ID) |
 
 Every control only **requests** a move. The disc slides in an arc to its new peg after the server confirms it.
 A rejected move shakes (or, if dragged, slides back) and the reason is shown. Move and Hint buttons are disabled
@@ -83,6 +86,23 @@ POST /api/sessions/{id}/hint {}
 
 Levels: `GET /api/boards` returns the three boards, and `POST /api/sessions {"boardId":"tower-4"}` starts a 4-disc
 game. Moves and hints always use the board stored with the session.
+
+Players and leaderboard:
+
+```
+POST /api/sessions {"boardId":"reference","playerName":"Ada"}
+201 {"sessionId":"…","boardId":"reference","state":{…},"id":"…","playerName":"Ada","createdAt":"2026-12-09T12:34:56.789Z"}
+
+GET /api/leaderboard            (optional ?boardId=reference|tower-4|tower-5; unknown level = 404)
+200 {"boardId":"all","entries":[{"rank":1,"player":"Ada","wins":1,"goldStars":1,"blueStars":0,"totalScore":15,"bestScore":15,"games":1}, …]}
+
+GET /api/players/Ada/games      (any letter case)
+200 [{"sessionId":"…","boardId":"reference","status":"won","movesRemaining":3,"score":15,"star":"gold","createdAt":"…"}]
+```
+
+A missing or blank `playerName` starts a guest game (no `playerName` field, not on the leaderboard). A name that is
+too long, uses other characters or isn't a string returns `400 INVALID_REQUEST`. Names are never logged or sent to
+telemetry (spans only carry `named: true/false`).
 | Injected after-write failure | 500 | `SAVE_FAILED` |
 | Hint server down | 503 | `HINT_UNAVAILABLE` |
 
@@ -119,8 +139,8 @@ podman pull mcr.microsoft.com/dotnet/aspnet:10.0.2      # should now succeed
 | C# rule parity and level tests (xUnit) | `cd project && dotnet test Rules.Tests/Rules.Tests.csproj -c Release` | `Passed: 19`, exit 0 |
 | JS rule parity and solver | `cd project && npm run test:rules` | `pass 17`, exit 0 |
 | Full rehearsal (HTTP + hint + browser + restart) | `python project/tools/hanoi.py rehearse --workspace <new> --hint-mode success` | `PASS Hanoi rehearsal`, exit 0 |
-| All browser tests on a fresh stack | `python project/tools/hanoi.py browser-test --workspace <new> browser-tests/completed-game.mjs browser-tests/illegal-move.mjs browser-tests/reload-session.mjs browser-tests/mouse-controls.mjs browser-tests/levels-and-sound.mjs` | `PASS browser tests`, exit 0 |
-| Telemetry with real Loki and Grafana | `python project/tools/hanoi.py telemetry --workspace <new>` (Podman running; add `--sample-traffic` to pre-play 4 games) | `PASS request-filtered data-source check (… grafana-datasource)`, then the **Game overview dashboard**, Grafana evidence and Browser URLs; Ctrl+C to stop |
+| All browser tests on a fresh stack | `python project/tools/hanoi.py browser-test --workspace <new> browser-tests/completed-game.mjs browser-tests/illegal-move.mjs browser-tests/reload-session.mjs browser-tests/mouse-controls.mjs browser-tests/levels-and-sound.mjs browser-tests/leaderboard.mjs` | `PASS browser tests`, exit 0 |
+| Telemetry with real Loki and Grafana | `python project/tools/hanoi.py telemetry --workspace <new>` (Podman running; add `--sample-traffic` to pre-play 4 games) | `PASS request-filtered data-source check (… grafana-datasource)`, then the **Game overview dashboard**, Grafana evidence and Browser URLs; Ctrl+C to stop. Add `--capture <dir> --no-wait` to save screenshots of the three Grafana views and exit |
 | Windows PowerShell setup | `. .\env.ps1` (from `Week5_Project`) | five `ok` lines: W5_PACKAGE, dotnet, podman, python, node |
 | A browser test against a running `serve` | `cd project && W5_BROWSER_DIR="$PWD" node browser-tests/completed-game.mjs http://127.0.0.1:5055` | `PASS completed-game test` |
 | Rebuild the browser code after editing `web/src` | `cd project && npm run build:web` | no output, exit 0. **Commit `Api/wwwroot/*.js` too**: the pipeline does not run `tsc` |
@@ -183,6 +203,9 @@ Sync is a **LOCAL RECONCILE** (a Podman pod on this machine, Recreate), not the 
 - The schema is unchanged from the supplied release: one `Sessions` table (`SessionId`, `BoardId`, `StateJson`),
   migration `20261010222958_InitialSessions` only. The Hanoi state lives inside `StateJson`, so **no new
   migration** was needed.
+- **Player names** are stored the same way: `player` and `createdAt` sit next to the state fields inside
+  `StateJson` (no new column or table). Games saved before the leaderboard simply have neither. The leaderboard
+  and My games are calculated from the `Sessions` table on each request, which is fine for hundreds of games.
 - Migration is explicit: `dotnet Api.dll --migrate` (run by `run.py` and by the release init step). A fresh
   database prints `Applied migrations: …`, and an existing one prints `No pending migrations`.
 - An image restore does **not** roll back data. Both release images store the same Hanoi state shape, so the
@@ -193,6 +216,9 @@ Sync is a **LOCAL RECONCILE** (a Podman pod on this machine, Recreate), not the 
   correctly (that image only knows the 3-disc board), and `tower-4`/`tower-5` cannot be created (404). Re-selecting
   the candidate makes them playable again with no data change. This is the difference between **image recovery**
   (code) and **data recovery** (which would need a backup of `game.db`).
+- **Names and restore:** an image from before the leaderboard reads named games fine but, when it saves a move,
+  rewrites `StateJson` without the name. Restoring such an image keeps every game, but names on games played
+  meanwhile are lost from the leaderboard.
 
 ## 9. Restore commands
 
@@ -234,6 +260,8 @@ hints by source; recent 4xx/5xx with request IDs; and a request-ID drill-down. I
 | The known-good image does not know the 4/5-disc levels (see section 8) | Release levels behind the candidate only; never restore known-good while level sessions must stay playable | learner-01 |
 | The rejection explanation is computed in the browser from the last confirmed state | Optionally add a `detail` field to the API error (keep the 409 line that `peer-change.py` expects) | learner-01 |
 | A hint after a finished game reports `source: fallback` | Return a distinct source (for example `none`) and test it | learner-01 |
-| Human hint-usefulness judgements and the peer review are not done yet | See the evidence index | learner-01 + peer |
+| Player names are labels, not accounts: anyone can use any name, and anyone can list a name's games | Fine for a classroom game; real users would need accounts (out of P5 scope: no authentication) | learner-01 |
+| The leaderboard reads every stored game on each request | Add indexed columns (a schema migration) if the game ever holds many thousands of games | learner-01 |
+| Images from before the leaderboard drop player names when they save a move (section 8) | Release the leaderboard behind the candidate; avoid restoring older images while names matter | learner-01 |
 
 Excluded on purpose: credentials, kubeconfig and private environment records (none are used).

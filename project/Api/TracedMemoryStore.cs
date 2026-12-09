@@ -6,6 +6,12 @@ namespace Academy.Api;
 /// </summary>
 public sealed class TracedMemoryStore(MemoryStore inner, ILogger<TracedMemoryStore> log) : ISessionStore
 {
+    public Task<IReadOnlyList<Session>> ListAsync()
+    {
+        log.LogInformation("Training store: list");
+        return inner.ListAsync();
+    }
+
     public Task<Session?> LoadAsync(string id)
     {
         log.LogInformation("Training store: load {SessionId}", id);

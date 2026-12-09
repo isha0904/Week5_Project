@@ -10,6 +10,9 @@ public sealed class MemoryStore : ISessionStore
 {
     private readonly ConcurrentDictionary<string, Session> sessions = new();
 
+    public Task<IReadOnlyList<Session>> ListAsync() =>
+        Task.FromResult<IReadOnlyList<Session>>(sessions.Values.ToList());
+
     public Task<Session?> LoadAsync(string id) =>
         Task.FromResult(sessions.TryGetValue(id, out var session) ? session : null);
 

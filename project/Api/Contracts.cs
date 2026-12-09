@@ -5,9 +5,16 @@ namespace Academy.Api;
 
 /// <summary>
 /// The session envelope returned by the API: a generated session ID, the board it uses and the
-/// authoritative state. JSON output is camelCase: { "sessionId", "boardId", "state", "id" }.
+/// authoritative state. JSON output is camelCase: { "sessionId", "boardId", "state", "id" }, plus
+/// "playerName" and "createdAt" when the game has them (games from before the leaderboard have neither,
+/// so their envelopes are unchanged). Both are stored with the state in StateJson: no schema change.
 /// </summary>
-public sealed record Session(string SessionId, string BoardId, GameState State)
+public sealed record Session(
+    string SessionId,
+    string BoardId,
+    GameState State,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? PlayerName = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CreatedAt = null)
 {
     /// <summary>Alias required by API-CONTRACT.md (`id`); always equal to SessionId.</summary>
     [JsonPropertyName("id")]
@@ -89,6 +96,8 @@ public interface ISessionStore
 {
     Task<Session?> LoadAsync(string id);
     Task SaveAsync(Session session, bool failAfterWrite = false);
+    /// <summary>Every stored session (read-only), for the leaderboard and a player's game list.</summary>
+    Task<IReadOnlyList<Session>> ListAsync();
 }
 
 /// <summary>A controlled storage failure; the error middleware maps it to 500 SAVE_FAILED.</summary>
