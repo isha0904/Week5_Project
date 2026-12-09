@@ -9,7 +9,7 @@ development), starting from the course's integrated release and adapted from its
 
 ![Tower of Hanoi game](image.png)
 
-> **Live demo:** <video controls src="20261209-1228-25.2397693.mp4" title="Title"></video>
+> **Live demo:** <video controls src="GameRecording1.mp4" title="Title"></video>
 
 ---
 
