@@ -118,5 +118,67 @@ var fourHint = await client.PostAsJsonAsync($"/api/sessions/{fourId}/hint", new 
 Check((int)fourHint.StatusCode == 200, "tower-4: hint after the win returns 200");
 Check(JsonNode.DeepEquals(fourWon, await GetSessionAsync(client, fourId)), "tower-4: hint did not change stored state");
 
+// --- Player names and leaderboard -----------------------------------------------------------------
+async Task<string> StartAs(object body)
+{
+    var r = await client.PostAsJsonAsync("/api/sessions", body);
+    Check((int)r.StatusCode == 201, $"create {System.Text.Json.JsonSerializer.Serialize(body)} returns 201");
+    return (await ReadJsonAsync(r))["sessionId"]!.GetValue<string>();
+}
+async Task Play(string sid, IEnumerable<(string, string)> moves)
+{
+    foreach (var (from, to) in moves) await MoveAsync(client, sid, from, to);
+}
+var classicLine = new[] { ("A", "C"), ("A", "B"), ("C", "B"), ("A", "C"), ("B", "A"), ("B", "C"), ("A", "C") };
+
+var named = await client.PostAsJsonAsync("/api/sessions", new { boardId = "reference", playerName = "  Ada  " });
+var namedBody = await ReadJsonAsync(named);
+var ada = namedBody["sessionId"]!.GetValue<string>();
+Check(namedBody["playerName"]?.GetValue<string>() == "Ada", "playerName is trimmed and returned in the envelope");
+Check(!string.IsNullOrEmpty(namedBody["createdAt"]?.GetValue<string>()), "named game has a createdAt time");
+Check(JsonNode.DeepEquals(namedBody["state"], FixtureState("F01")), "a named game starts from the same F01 state");
+await Play(ada, classicLine);
+var adaGame = await GetSessionAsync(client, ada);
+Check(adaGame["playerName"]?.GetValue<string>() == "Ada" && adaGame["state"]!["status"]!.GetValue<string>() == "won",
+    "the name survives every move and the SQLite round trip (GET after the win)");
+
+var bo = await StartAs(new { boardId = "reference", playerName = "Bo" });
+await Play(bo, new[] { ("A", "B"), ("B", "A") }.Concat(classicLine));   // 9 moves: won, not shortest
+var cy = await StartAs(new { boardId = "reference", playerName = "Cy" });
+for (var i = 0; i < 5; i++) await Play(cy, [("A", "B"), ("B", "A")]); // 10 moves: lost
+var guest = await StartAs(new { boardId = "reference" });
+await Play(guest, classicLine);                                         // guest win: not on the leaderboard
+Check(!(await GetSessionAsync(client, guest)).AsObject().ContainsKey("playerName"), "a guest game has no playerName field");
+
+var board = await ReadJsonAsync(await client.GetAsync("/api/leaderboard"));
+var entries = board["entries"]!.AsArray();
+string Row(int i) => $"{entries[i]!["player"]}:{entries[i]!["goldStars"]}g{entries[i]!["blueStars"]}b:{entries[i]!["totalScore"]}";
+Check(entries.Count == 2, $"leaderboard lists only named players with a win ({entries.Count} rows)");
+Check(Row(0) == "Ada:1g0b:15" && entries[0]!["rank"]!.GetValue<int>() == 1, $"rank 1: Ada, 1 gold star, 15 points ({Row(0)})");
+Check(Row(1) == "Bo:0g1b:10", $"rank 2: Bo, 1 blue star, 10 points ({Row(1)})");
+var classicBoard = await ReadJsonAsync(await client.GetAsync("/api/leaderboard?boardId=reference"));
+Check(classicBoard["entries"]!.AsArray().Count == 2, "leaderboard filtered to Classic has the same 2 players");
+var expertBoard = await ReadJsonAsync(await client.GetAsync("/api/leaderboard?boardId=tower-5"));
+Check(expertBoard["entries"]!.AsArray().Count == 0, "leaderboard filtered to Expert is empty");
+var unknownLevel = await client.GetAsync("/api/leaderboard?boardId=tower-9");
+Check((int)unknownLevel.StatusCode == 404, "leaderboard for an unknown level returns 404");
+
+var adaGames = await ReadJsonAsync(await client.GetAsync("/api/players/ada/games"));
+Check(adaGames.AsArray().Count == 1 && adaGames[0]!["sessionId"]!.GetValue<string>() == ada
+      && adaGames[0]!["star"]!.GetValue<string>() == "gold", "My games for 'ada' (any case) lists Ada's game with its gold star");
+
+foreach (var (bad, what) in new (object, string)[] {
+    (new { boardId = "reference", playerName = new string('x', 21) }, "a 21-character name"),
+    (new { boardId = "reference", playerName = "<script>" }, "a name with < >"),
+    (new { boardId = "reference", playerName = 42 }, "a non-string name") })
+{
+    var r = await client.PostAsJsonAsync("/api/sessions", bad);
+    Check((int)r.StatusCode == 400, $"{what} returns 400");
+    CheckError(await ReadJsonAsync(r), "INVALID_REQUEST", what);
+}
+var blankName = await client.PostAsJsonAsync("/api/sessions", new { boardId = "reference", playerName = "   " });
+Check((int)blankName.StatusCode == 201 && !(await ReadJsonAsync(blankName)).AsObject().ContainsKey("playerName"),
+    "a blank name starts a guest game");
+
 Console.WriteLine($"PASS HTTP integration tests (session {id})");
 return 0;

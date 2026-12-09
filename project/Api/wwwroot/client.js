@@ -41,8 +41,20 @@ export async function listBoards() {
 export async function getBoard(id = 'reference') {
     return await request(`/api/boards/${encodeURIComponent(id)}`);
 }
-export async function createSession(boardId = 'reference') {
-    return await request('/api/sessions', { boardId });
+/** Starts a game; with a player name it is linked to that name and counts on the leaderboard. */
+export async function createSession(boardId = 'reference', playerName = '') {
+    const body = { boardId };
+    if (playerName.trim())
+        body.playerName = playerName.trim();
+    return await request('/api/sessions', body);
+}
+/** Top named players (by total score), optionally for one level. */
+export async function getLeaderboard(boardId = '') {
+    return await request(`/api/leaderboard${boardId ? `?boardId=${encodeURIComponent(boardId)}` : ''}`);
+}
+/** A player's games, newest first, so any of them can be resumed by its game ID. */
+export async function getPlayerGames(name) {
+    return await request(`/api/players/${encodeURIComponent(name)}/games`);
 }
 export async function loadSession(sessionId) {
     return await request(`/api/sessions/${encodeURIComponent(sessionId)}`);

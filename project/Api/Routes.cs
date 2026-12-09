@@ -15,7 +15,26 @@ public static class Routes
         app.MapGet("/api/sessions/{id}", Get);
         app.MapPost("/api/sessions/{id}/actions", Act);
         app.MapPost("/api/sessions/{id}/hint", Hint);
+        app.MapGet("/api/leaderboard", GetLeaderboard);
+        app.MapGet("/api/players/{name}/games", GetPlayerGames);
     }
+
+    /// <summary>GET /api/leaderboard[?boardId=reference|tower-4|tower-5] -> top named players by total score.</summary>
+    public static async Task<IResult> GetLeaderboard(HttpContext context, ISessionStore store, string? boardId = null)
+    {
+        if (boardId is not null && Boards.Find(boardId) is null) return Error(context, 404, "NOT_FOUND", "Board not found");
+        return Results.Json(Leaderboard.Build(await store.ListAsync(), boardId), SessionMapping.Json);
+    }
+
+    /// <summary>GET /api/players/{name}/games -> that player's games, newest first (to resume by game ID).</summary>
+    public static async Task<IResult> GetPlayerGames(string name, HttpContext context, ISessionStore store)
+    {
+        if (!Leaderboard.TryNormaliseName(name, out var player) || player is null)
+            return Error(context, 400, "INVALID_REQUEST", NameRule);
+        return Results.Json(Leaderboard.GamesOf(await store.ListAsync(), player), SessionMapping.Json);
+    }
+
+    private const string NameRule = "playerName must be up to 20 letters, digits, spaces or . _ ' -";
 
     /// <summary>GET /api/boards -> the difficulty levels, easiest first.</summary>
     public static IResult ListBoards() => Results.Json(Boards.All, SessionMapping.Json);
@@ -25,7 +44,10 @@ public static class Routes
             ? Results.Json(board, SessionMapping.Json)
             : Error(context, 404, "NOT_FOUND", "Board not found");
 
-    /// <summary>POST /api/sessions { "boardId": "reference" | "tower-4" | "tower-5" } -> 201 + Location + envelope.</summary>
+    /// <summary>
+    /// POST /api/sessions { "boardId": "reference" | "tower-4" | "tower-5", "playerName"?: "Ada" } -> 201 + envelope.
+    /// Without a playerName (or with an empty one) the game is a guest game and is not on the leaderboard.
+    /// </summary>
     public static async Task<IResult> Create(HttpContext context, IGameRules rules, ISessionStore store)
     {
         // Supplied board validation.
@@ -36,7 +58,18 @@ public static class Routes
         if (Boards.Find(boardId) is not { } board) return Error(context, 404, "NOT_FOUND", "Board not found");
         Telemetry.Tag("boardId", board.Id);
 
-        var session = new Session(Guid.NewGuid().ToString("N"), boardId, rules.Start(board));
+        string? rawName = null;
+        if (body.Value.TryGetProperty("playerName", out var nameProp) && nameProp.ValueKind != JsonValueKind.Null)
+        {
+            if (nameProp.ValueKind != JsonValueKind.String) return Error(context, 400, "INVALID_REQUEST", NameRule);
+            rawName = nameProp.GetString();
+        }
+        if (!Leaderboard.TryNormaliseName(rawName, out var playerName))
+            return Error(context, 400, "INVALID_REQUEST", NameRule);
+        Telemetry.Tag("named", playerName is not null); // whether the game is on the leaderboard; never the name
+
+        var session = new Session(Guid.NewGuid().ToString("N"), boardId, rules.Start(board), playerName,
+            DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"));
 
         await store.SaveAsync(session);
         return Results.Created($"/api/sessions/{session.SessionId}", session);

@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0c0a14">
   <title>Tower of Hanoi</title>
   <!-- ?v= makes browsers fetch these files fresh after a UI change (they are also served no-cache). -->
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <!-- Icon sprite (inline SVG, no external files). -->
@@ -28,6 +28,7 @@
     <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M21.5 12h-4l-3 8-5-16-3 8h-4"/></symbol>
     <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18.5h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-3.7 11.9c.5.4.7.9.7 1.5v.6h6v-.6c0-.6.3-1.1.7-1.5A6.5 6.5 0 0 0 12 2.5z"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12h15M13.5 6l6 6-6 6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></symbol>
     <symbol id="i-code" viewBox="0 0 24 24"><path d="m15.5 17.5 5.5-5.5-5.5-5.5M8.5 6.5 3 12l5.5 5.5"/></symbol>
   </svg>
 
@@ -41,6 +42,8 @@
       <span class="decor" aria-hidden="true"></span>
     </header>
 
+    <div class="layout">
+    <div class="main-col">
     <details class="card about" open>
       <summary>How to play</summary>
       <ul class="rules">
@@ -53,6 +56,10 @@
     </details>
 
     <section class="toolbar" aria-label="Game">
+      <label class="player" title="Your name links your games to you and puts your wins on the leaderboard. Leave empty to play as a guest.">
+        <svg class="i"><use href="#i-user"/></svg>
+        <input id="player-name" maxlength="20" autocomplete="nickname" spellcheck="false" placeholder="Your name" aria-label="Your name">
+      </label>
       <label class="level">Level
         <span class="select-wrap"><svg class="i"><use href="#i-layers"/></svg><select id="level" aria-label="Level"></select></span>
       </label>
@@ -117,7 +124,30 @@
       <label class="fail"><input id="fail-next" type="checkbox"> Fail next save: the server answers the next
         move with 500 SAVE_FAILED (training hook for tracing a request ID; needs TRAINING_FAILURES=1)</label>
     </details>
+    </div>
+
+    <aside id="leaderboard" class="card leaderboard" aria-label="Leaderboard">
+      <div class="lb-head">
+        <h2><svg class="i"><use href="#i-trophy"/></svg>Leaderboard</h2>
+        <select id="lb-level" aria-label="Leaderboard level">
+          <option value="">All levels</option>
+          <option value="reference">Classic</option>
+          <option value="tower-4">Tricky</option>
+          <option value="tower-5">Expert</option>
+        </select>
+      </div>
+      <p class="lb-legend"><span class="star gold">★</span> shortest solution &nbsp; <span class="star blue">★</span> solved within the moves</p>
+      <ol id="lb-list" class="lb-list"></ol>
+      <p id="lb-empty" class="lb-empty" hidden>No winners yet. Enter your name and be the first!</p>
+      <p id="lb-you" class="lb-you"></p>
+      <div class="my-games">
+        <h3>My games</h3>
+        <ul id="my-games"></ul>
+        <p id="my-games-empty" class="lb-empty">Enter your name to see your saved games here.</p>
+      </div>
+    </aside>
+    </div>
   </main>
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=6"></script>
 </body>
 </html>

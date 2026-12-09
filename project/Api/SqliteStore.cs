@@ -8,6 +8,12 @@ namespace Academy.Api;
 /// </summary>
 public sealed class SqliteStore(GameDb db) : ISessionStore
 {
+    public async Task<IReadOnlyList<Session>> ListAsync()
+    {
+        var rows = await db.Sessions.AsNoTracking().ToListAsync();
+        return rows.Select(SessionMapping.FromRow).ToList();
+    }
+
     public async Task<Session?> LoadAsync(string id)
     {
         // Query by key; AsNoTracking because this read is not going to be modified.
