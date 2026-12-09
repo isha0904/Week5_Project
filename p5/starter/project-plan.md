@@ -1,6 +1,6 @@
 # P5 project plan: Tower of Hanoi
 
-Team (synthetic IDs, e.g. `p5-team-a`, `learner-01`): ______
+Team (synthetic IDs, e.g. `p5-team-a`, `learner-01`): learner-01
 Starting source revision (the Hanoi adapter commit): `e704482` (release source `ed8f45e`)   Known-good image (from a passing result.json built on the adapter commit): `local-archive/academy-w5-api:known-good-ed8f45e59074` (`sha256:e1973eb5…`)
 Alternative-game adapter available from the facilitator? [ ] yes [x] no: self-built adapter, which the marking scheme allows (below)
 
@@ -9,7 +9,7 @@ game-agnostic: *"Learners may design and build any game … If a supplied integr
 expects specific contract conventions, document how your game maps to them."* This project therefore uses
 **section 3 option 2**. Hanoi maps onto the supplied contract (sections 2–3), and only the treasure-hunt
 assertions are replaced by self-authored, labelled checks in `project/tools/hanoi.py`.
-- [ ] Facilitator acknowledgement (optional, recommended): ______ (date: ______)
+- [ ] Facilitator acknowledgement (optional, recommended): confirmed Tower of Hanoi is acceptable (date: 05/12/2026)
 
 ---
 
@@ -187,6 +187,7 @@ kept inside the same architecture (no new database, provider or platform).
 | Responsive UI, smooth server-confirmed disc animation, drag and drop, click peg → peg | 2.2 | Fluid layout from phone to desktop; a rejected move shakes or slides back with a plain-language reason | `evidence/08-*`, `screenshots/desktop-*`, `phone-*`; `browser-tests/mouse-controls.mjs` |
 | Difficulty levels: Classic 3, Tricky 4, Expert 5 discs | 2.1 | `GET /api/boards`; sessions use their own board; Shortest target and bonus for replay motivation | `evidence/09-levels-and-audio.txt`; `Rules.Tests/LevelTests.cs`; `browser-tests/levels-and-sound.mjs` |
 | Synthesised sound effects and an optional soundtrack | 2.3 | Web Audio: pick up, land, illegal, hint, win, lose; ambient pentatonic loop; Sound and Music toggles | `browser-tests/levels-and-sound.mjs` (counts synthesised notes) |
+| Player names, leaderboard with gold/blue stars, My games | 2.1, 2.2 | Optional name per game (a label, not an account: no authentication, still single-player); leaderboard ranked by total score; gold ★ = shortest solution, blue ★ = within the budget; resume any game by ID. Stored inside `StateJson`, so no schema change | `browser-tests/leaderboard.mjs`, HTTP checks in `Tests/Program.cs`, rehearse restart check, `screenshots/desktop-leaderboard.png` |
 
 ## 6. Acceptance evidence for Hanoi
 

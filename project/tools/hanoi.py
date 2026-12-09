@@ -299,6 +299,17 @@ def cmd_telemetry(args):
             if obs:
                 w.say(f"Grafana: {obs['grafana']}/d/academy-w5-hints?var-request_id={request_id}&from=now-15m&to=now")
                 w.say(f"Game overview dashboard: {obs['grafana']}/d/academy-hanoi-overview?from=now-30m&to=now&refresh=10s")
+                if args.capture:
+                    time.sleep(8)  # let Loki make the latest records queryable
+                    out = os.path.abspath(args.capture)
+                    os.makedirs(out, exist_ok=True)
+                    shot = subprocess.run(["node", os.path.join(PROJECT, "tools", "capture-grafana.mjs"), obs["grafana"],
+                                           request_id, out], cwd=PROJECT, capture_output=True, text=True,
+                                          encoding="utf-8", errors="replace")
+                    print((shot.stdout + shot.stderr).rstrip())
+                    w.say(f"screenshots: {out} (exit {shot.returncode})")
+            elif args.capture:
+                w.say("  SKIP capture: Grafana is not running (no Podman), so there is nothing to screenshot")
             w.say(f"Browser: {stack.base}/ (New game, A->C, tick Fail next save, A->B; correlate that request ID)")
             if not args.no_wait:
                 w.wait_forever("Running. Record the view, then stop with Ctrl+C.")
@@ -366,6 +377,9 @@ def main():
     parser.add_argument("--no-wait", action="store_true", help="telemetry: exit after the checks")
     parser.add_argument("--sample-traffic", action="store_true",
                         help="telemetry: after the check, play a few sample games so the game-overview dashboard has data")
+    parser.add_argument("--capture", metavar="DIR",
+                        help="telemetry: save screenshots of the Grafana views into DIR (needs Podman), "
+                             "then continue (use with --no-wait to exit afterwards)")
     args = parser.parse_args()
     if args.command != "release-check":
         w.which_or_fail("dotnet", "Install the .NET SDK 10.")
