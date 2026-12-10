@@ -169,7 +169,7 @@ Full setup, API examples, browser tests, release and recovery steps are in the
 | [`project/Tests/`](project/Tests/), [`project/Rules.Tests/`](project/Rules.Tests/), [`project/browser-tests/`](project/browser-tests/) | HTTP, unit and browser tests |
 | [`project/grafana/`](project/grafana/) | Grafana datasource and dashboards |
 | [`project/tools/`](project/tools/) | Helper scripts: checks, telemetry, fixture and dashboard generators |
-| [`p5/`](p5/) | The P5 brief, [project plan](p5/starter/project-plan.md), [evidence index](p5/starter/evidence-index.md), [handover](p5/starter/handover.md) and [demo cheat sheet](p5/demo-cheat-sheet.md) |
+| [`p5/`](p5/) | The P5 brief, [project plan](p5/starter/project-plan.md), [evidence index](p5/starter/evidence-index.md) and [handover](p5/starter/handover.md) |
 | [`evidence/`](evidence/) | Test and release output, plus screenshots, for each P5 criterion |
 
 ## About this project
