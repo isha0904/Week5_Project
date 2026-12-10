@@ -32,7 +32,7 @@ were on one Windows machine (Git Bash, .NET SDK 10.0.404, Node 22.23.4, Python 3
 | 1.8 | Three human judgements; failed requestId through logs, spans and Grafana | `python project/tools/hanoi.py telemetry --workspace <new>` (Podman: real Loki + Grafana) | 0 | `500 SAVE_FAILED req-3a3745063c2d`; `api.log`: `Save failed for req-3a3745063c2d`, `Game action … completed 500 rejected <traceId>`; span: status 500, outcome rejected; Grafana datasource query `mode: grafana-datasource`; dashboard and Explore show the record; GET still `A[3,2] B[] C[1]` | `evidence/05-telemetry-grafana.txt`, `screenshots/grafana-dashboard.png`, `screenshots/grafana-explore.png` | Three human judgements recorded below, separately from the runtime gates |
 | 1.9 | Release and known-good recovery | `release.py init`; copy the source and commit; `pipeline` ×2; `select`/`sync` ×4; `python project/tools/hanoi.py release-check` after each sync; `stop` | pipeline 0/0; sync 1 (built-in treasure check); Hanoi check 0 ×4 | KG `localhost/academy-w5-api:known-good-a5b3127494ec` (`d94b81f3…`, from `fb78193`) → candidate `…:candidate-2c382c812f0f` (`200d83bc…`, from `526a6b8`) → restore KG → final candidate. Config `f32540c` → `2a3d20f` → `f203a14` → `57b9588`. `ready True` each time; `prior session 2b0c3e75… equals the retained envelope` after every switch; OCI revision labels match the source commits | `evidence/06-release-podman.txt`, `06-result-*.json`, `06-deployment-final.json`, `06-release-podman-attempt1-failed.txt` | LOCAL RECONCILE (not Argo). The supplied check inside `sync` FAILs (it sends East); the SELF-AUTHORED Hanoi check PASSes. The first attempt failed on the corporate TLS proxy (preserved) |
 | 1.10 | Handover and peer replay | n/a | n/a | All 11 sections: controls, levels, sounds, architecture, API examples, commands with exits, hint modes, identities, storage/reset/migration/restore, request-ID diagnosis, limitations | `p5/starter/handover.md` | **The peer replay is still to do** |
-| 1.11 | Individual demonstration | n/a | n/a | Script and likely questions | `p5/demo-cheat-sheet.md` | Done live by the learner |
+| 1.11 | Individual demonstration | n/a | n/a | Performed live by the learner | n/a | Done live by the learner |
 | 1.12 | Evidence index and reflection | n/a | n/a | This file; no credentials, kubeconfig or private environment records | `p5/starter/evidence-index.md` | Reflection recorded below |
 
 ## Game design evidence (marking scheme section 2)
@@ -110,7 +110,7 @@ Self-assessed status. The learner confirms each one before submitting.
 | 1.8 | Human hint judgements and failure correlation | Fully evidenced | `evidence/05-telemetry-grafana.txt`, `screenshots/grafana-*` |
 | 1.9 | Release and known-good recovery | Fully evidenced (LOCAL RECONCILE labelled) | `evidence/06-release-podman.txt` |
 | 1.10 | Handover and peer replay | evidenced | `p5/starter/handover.md` |
-| 1.11 | Individual demonstration | Live; prepared | `p5/demo-cheat-sheet.md` |
+| 1.11 | Individual demonstration | Live; prepared | Demonstrated live |
 | 1.12 | Evidence index and reflection | evidenced | this file |
 | 2.1 | Core loop and playability | Fully evidenced | `evidence/09-*`, leaderboard and stars |
 | 2.2 | Visual and interaction design | Fully evidenced | `evidence/08-*`, `screenshots/` |
