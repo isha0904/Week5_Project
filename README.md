@@ -9,7 +9,13 @@ development), starting from the course's integrated release and adapted from its
 
 ![Tower of Hanoi game](image.png)
 
-> **Live demo:** 
+
+## Game UI feature details:-
+
+<img width="1024" height="1536" alt="Designer (1)" src="https://github.com/user-attachments/assets/64b854f6-9a02-495c-a6e1-f00c0519809b" />
+
+
+## **Live demo:** 
 
 https://github.com/user-attachments/assets/f62f928c-878e-4134-bade-162e648c5938
 
