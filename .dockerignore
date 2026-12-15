@@ -1,0 +1,16 @@
+# Keep the Docker build context small: only project/ sources are needed.
+.git
+.tmp
+evidence
+p5
+*.mp4
+*.png
+**/bin
+**/obj
+**/node_modules
+**/publish
+project/Tests
+project/Rules.Tests
+project/browser-tests
+project/grafana
+project/tools
